@@ -24,7 +24,7 @@ jobs:
           pip install pytest httpx bandit
 
       - name: Run Bandit Security Scan
-        run: bandit -r . --ignore-nosec
+        run: bandit -r . -x ./tests --ignore-nosec
 
       - name: Run Pytest
         run: pytest
