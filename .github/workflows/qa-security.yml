@@ -27,4 +27,6 @@ jobs:
         run: bandit -r . -x ./tests --ignore-nosec
 
       - name: Run Pytest
+        env:
+          PYTHONPATH: .
         run: pytest
