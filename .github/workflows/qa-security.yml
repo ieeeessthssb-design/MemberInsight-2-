@@ -27,13 +27,16 @@ jobs:
         id: bandit
         run: bandit -r . -x ./tests --ignore-nosec -f json -o bandit_results.json
 
-      - name: Run Pytest
+      - name: Run Pytest with Coverage
         id: pytest
         env:
-          PYTHONPATH: .
-        run: pytest
+        PYTHONPATH: .
+        run: pytest --cov=src --cov-report=json:coverage.json
 
-      # Clean, single-line call to our python script
+      - name: Run Code Linter (Flake8)
+        id: linter
+        run: flake8 src/ --max-line-length=88 --count --statistics
+
       - name: Generate QA Report
         if: always()
         env:

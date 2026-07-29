@@ -2,6 +2,7 @@ import json
 import os
 import sys
 
+
 def main():
     summary_file = os.getenv("GITHUB_STEP_SUMMARY")
     if not summary_file:
@@ -50,6 +51,14 @@ def main():
     except Exception as e:
         with open(summary_file, "a") as out:
             out.write(f"\n*Could not load detailed security report: {e}*\n")
+
+    try:
+        with open("coverage.json") as f:
+            cov_data = json.load(f)
+            percent = cov_data["totals"]["percent_covered"]
+            # Add percentage readout to summary report table
+    except Exception:
+        pass
 
 if __name__ == "__main__":
     main()
