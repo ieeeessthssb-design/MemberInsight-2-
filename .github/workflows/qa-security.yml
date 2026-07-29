@@ -24,7 +24,41 @@ jobs:
           pip install pytest httpx bandit
 
       - name: Run Bandit Security Scan
+        id: bandit
         run: bandit -r . -x ./tests --ignore-nosec
 
       - name: Run Pytest
+        id: pytest
+        env:
+          PYTHONPATH: .
         run: pytest
+
+      - name: Generate QA Report
+        if: always()
+        run: |
+          TIMESTAMP=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
+          
+          echo "## 📊 CI Pipeline Execution Report" >> $GITHUB_STEP_SUMMARY
+          echo "**Timestamp:** \`$TIMESTAMP\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Commit:** \`${{ github.sha }}\` by @${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Target Branch:** \`${{ github.base_ref }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "---" >> $GITHUB_STEP_SUMMARY
+          echo "### 🛡️ Execution Breakdown" >> $GITHUB_STEP_SUMMARY
+          echo "| Check | Status | Details |" >> $GITHUB_STEP_SUMMARY
+          echo "| :--- | :---: | :--- |" >> $GITHUB_STEP_SUMMARY
+          
+          # Check Bandit outcome
+          if [ "${{ steps.bandit.outcome }}" == "success" ]; then
+            echo "| **Bandit Security Scan** | 🟢 PASSED | Clean static analysis |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **Bandit Security Scan** | 🔴 FAILED | Security vulnerabilities detected |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          # Check Pytest outcome
+          if [ "${{ steps.pytest.outcome }}" == "success" ]; then
+            echo "| **Pytest Suite** | 🟢 PASSED | All unit tests passed |" >> $GITHUB_STEP_SUMMARY
+          elif [ "${{ steps.pytest.outcome }}" == "skipped" ]; then
+            echo "| **Pytest Suite** | ⏸️ SKIPPED | Blocked by security gate failure |" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "| **Pytest Suite** | 🔴 FAILED | Test failure detected |" >> $GITHUB_STEP_SUMMARY
+          fi
