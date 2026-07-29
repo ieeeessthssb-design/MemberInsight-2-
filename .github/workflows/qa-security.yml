@@ -1,0 +1,30 @@
+name: QA & Security Pipeline
+
+on:
+  pull_request:
+    branches:
+      - dev
+      - main
+
+jobs:
+  test-and-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install QA Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest httpx bandit
+
+      - name: Run Bandit Security Scan
+        run: bandit -r . -x ./tests --ignore-nosec
+
+      - name: Run Pytest
+        run: pytest
