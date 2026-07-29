@@ -24,7 +24,19 @@ jobs:
           pip install pytest httpx bandit
 
       - name: Run Bandit Security Scan
-        run: bandit -r . -x ./tests --ignore-nosec
+        id: bandit
+        run: bandit -r . -x ./tests --ignore-nosec -f json -o bandit_results.json
 
       - name: Run Pytest
+        id: pytest
+        env:
+          PYTHONPATH: .
         run: pytest
+
+      # Clean, single-line call to our python script
+      - name: Generate QA Report
+        if: always()
+        env:
+          BANDIT_STATUS: ${{ steps.bandit.outcome }}
+          PYTEST_STATUS: ${{ steps.pytest.outcome }}
+        run: python .github/scripts/generate_report.py
