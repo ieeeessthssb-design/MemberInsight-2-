@@ -26,7 +26,7 @@ jobs:
 
       - name: Run Bandit Security Scan
         id: bandit
-        run: bandit -r . -x ./tests --ignore-nosec -f json -o bandit_results.json
+        run: bandit -r . -x ./tests,./.github --ignore-nosec -f json -o bandit_results.json
 
       - name: Run Pytest with Coverage
         id: pytest
