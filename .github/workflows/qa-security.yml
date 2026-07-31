@@ -22,7 +22,7 @@ jobs:
       - name: Install QA Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pytest httpx bandit
+          pip install pytest pytest-cov httpx bandit flake8
 
       - name: Run Bandit Security Scan
         id: bandit
@@ -31,12 +31,12 @@ jobs:
       - name: Run Pytest with Coverage
         id: pytest
         env:
-        PYTHONPATH: .
+          PYTHONPATH: .
         run: pytest --cov=src --cov-report=json:coverage.json
 
-      - name: Run Code Linter (Flake8)
+      - name: Run Flake8 Linter
         id: linter
-        run: flake8 src/ --max-line-length=88 --count --statistics
+        run: flake8 src/ --max-line-length=88
 
       - name: Generate QA Report
         if: always()
