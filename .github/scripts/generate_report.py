@@ -10,8 +10,8 @@ def main():
 
     bandit_status = os.getenv("BANDIT_STATUS", "failed")
     pytest_status = os.getenv("PYTEST_STATUS", "failed")
+    linter_status = os.getenv("LINTER_STATUS", "failed")
 
-    # Read coverage percentage if generated
     coverage_pct = "N/A"
     try:
         with open("coverage.json") as f:
@@ -30,11 +30,12 @@ def main():
         
         b_badge = "🟢 PASSED" if bandit_status == "success" else "🔴 FAILED"
         p_badge = "🟢 PASSED" if pytest_status == "success" else ("⏸️ SKIPPED" if pytest_status == "skipped" else "🔴 FAILED")
+        l_badge = "🟢 PASSED" if linter_status == "success" else ("⏸️ SKIPPED" if linter_status == "skipped" else "🔴 FAILED")
         
         out.write(f"| **Bandit Security Scan** | {b_badge} | Static analysis |\n")
         out.write(f"| **Pytest Suite** | {p_badge} | Coverage: **{coverage_pct}** |\n")
+        out.write(f"| **Flake8 Linter** | {l_badge} | Code style enforcement |\n")
 
-    # Detailed Bandit JSON Parsing
     try:
         with open("bandit_results.json") as f:
             data = json.load(f)

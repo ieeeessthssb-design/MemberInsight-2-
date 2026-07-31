@@ -36,6 +36,7 @@ jobs:
 
       - name: Run Flake8 Linter
         id: linter
+        continue-on-error: true 
         run: flake8 src/ --max-line-length=88
 
       - name: Generate QA Report
@@ -43,4 +44,5 @@ jobs:
         env:
           BANDIT_STATUS: ${{ steps.bandit.outcome }}
           PYTEST_STATUS: ${{ steps.pytest.outcome }}
+          LINTER_STATUS: ${{ steps.linter.outcome }}
         run: python .github/scripts/generate_report.py
