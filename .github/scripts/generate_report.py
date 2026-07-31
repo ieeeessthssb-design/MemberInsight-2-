@@ -2,29 +2,37 @@ import json
 import os
 import sys
 
-
 def main():
     summary_file = os.getenv("GITHUB_STEP_SUMMARY")
     if not summary_file:
         print("GITHUB_STEP_SUMMARY not set.")
         sys.exit(0)
 
-    # Read step outcomes passed from environment
     bandit_status = os.getenv("BANDIT_STATUS", "failed")
     pytest_status = os.getenv("PYTEST_STATUS", "failed")
 
+    # Read coverage percentage if generated
+    coverage_pct = "N/A"
+    try:
+        with open("coverage.json") as f:
+            cov_data = json.load(f)
+            pct = cov_data.get("totals", {}).get("percent_covered", 0)
+            coverage_pct = f"{pct:.1f}%"
+    except Exception:
+        pass
+
     with open(summary_file, "a") as out:
         out.write("## 📊 CI Pipeline Execution Report\n")
-        out.write("--- \n")
+        out.write("---\n")
         out.write("### 🛡️ Execution Summary\n")
-        out.write("| Check | Status |\n")
-        out.write("| :--- | :---: |\n")
+        out.write("| Check | Status | Info |\n")
+        out.write("| :--- | :---: | :--- |\n")
         
         b_badge = "🟢 PASSED" if bandit_status == "success" else "🔴 FAILED"
         p_badge = "🟢 PASSED" if pytest_status == "success" else ("⏸️ SKIPPED" if pytest_status == "skipped" else "🔴 FAILED")
         
-        out.write(f"| **Bandit Security Scan** | {b_badge} |\n")
-        out.write(f"| **Pytest Suite** | {p_badge} |\n")
+        out.write(f"| **Bandit Security Scan** | {b_badge} | Static analysis |\n")
+        out.write(f"| **Pytest Suite** | {p_badge} | Coverage: **{coverage_pct}** |\n")
 
     # Detailed Bandit JSON Parsing
     try:
@@ -51,14 +59,6 @@ def main():
     except Exception as e:
         with open(summary_file, "a") as out:
             out.write(f"\n*Could not load detailed security report: {e}*\n")
-
-    try:
-        with open("coverage.json") as f:
-            cov_data = json.load(f)
-            percent = cov_data["totals"]["percent_covered"]
-            # Add percentage readout to summary report table
-    except Exception:
-        pass
 
 if __name__ == "__main__":
     main()
