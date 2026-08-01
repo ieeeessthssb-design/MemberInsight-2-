@@ -1,0 +1,104 @@
+member_id,nom,prenom,email,annee,specialite,date_adhesion,is_active,skill_nom,event_titre,event_type,travel_grant_statut,engagement_score
+3cbd22b8-cc82-4ec4-abef-50b6831b92f6,Da Silva,Christine,zleroy@example.org,3ème année,Finance,2023-11-26,,Gestion de projet,Le confort d'innover à sa source,Séminaire,En attente,20.62
+980e8a74-5538-4932-a55d-a96593bf73fb,Lefort,Thérèse,wdijoux@example.net,2ème année,Informatique,2025-08-30,True,Gestion de projet,L'assurance d'avancer autrement,Séminaire,Refusé,32.15
+5070cc9b-0be2-4eb1-b320-29dd0fd79406,Charpentier,Céline,isaac66@example.com,1ère année,Informatique,2024-08-04,True,Gestion de projet,Le droit de changer avant-tout,Atelier,En attente,73.01
+13447996-8251-4cfe-9c4a-20c0c0545063,Georges,Madeleine,allarddavid@example.net,3ème année,Génie Civil,2024-08-27,False,Marketing Digital,Le plaisir d'évoluer plus rapidement,Atelier,En attente,11.08
+f8526824-19f5-4584-93d3-a328835f1973,Martinez,Henri,fpetit@example.com,Master 2,Informatique,2026-02-09,True,Python,La possibilité de changer à l'état pur,Atelier,Refusé,53.46
+0026a412-a78c-4936-a8d5-384e0061798e,Diallo,Auguste,martinepayet@example.net,1ère année,Génie Civil,2023-11-19,False,Gestion de projet,L'avantage d'évoluer à sa source,Séminaire,Refusé,84.86
+faabb035-a4ec-464f-ba3f-3e4b74598c15,Marques,Édouard,vbriand@example.org,2ème année,Informatique,2025-01-03,True,SQL,La liberté d'avancer naturellement,Atelier,En attente,78.16
+89de5220-5326-4bbe-9ee5-86aae7fea034,Leroy,Anastasie,sebastien97@example.net,Master 2,Génie Civil,2026-03-07,False,Java,Le droit d'avancer avant-tout,Atelier,Refusé,62.94
+17cbdc08-678f-4d0e-bb38-091059bcd711,Lemonnier,Paulette,patricia48@example.net,3ème année,Génie Civil,2025-07-28,True,SQL,L'assurance de changer de manière efficace,Hackathon,Refusé,14.74
+fdcd787d-3ced-4908-85e2-2ebe0186555e,Jacquot,Christophe,hbourdon@example.net,2ème année,Informatique,2024-08-16,False,Marketing Digital,Le pouvoir d'évoluer plus rapidement,Séminaire,En attente,52.63
+e6ac798e-a514-4abc-9b18-98a25c2da5d9,Besnard,Maryse,richard57@example.com,Master 2,Mécanique,2024-03-20,True,SQL,La liberté d'évoluer à la pointe,Atelier,Approuvé,2.98
+ce1120d7-2b13-403c-a075-b2cb820c0ba2,Loiseau,Margaud,lucas40@example.net,1ère année,Marketing,2024-12-17,True,SQL,L'avantage de changer en toute tranquilité,Hackathon,Approuvé,85.99
+0bc6744a-bef5-4702-8e22-8edc128c0da6,Leconte,Victoire,guillaumegomez@example.org,Master 1,Mécanique,2024-08-31,False,Java,Le pouvoir d'innover plus rapidement,Séminaire,Refusé,98.23
+0049b292-81e7-431e-a283-2963da3ad460,Blanchet,Isabelle,ymercier@example.org,Master 1,Mécanique,2026-07-05,True,Python,Le confort de louer à l'état pur,Atelier,Refusé,38.51
+ed5208a0-9fa4-4a79-b3c3-eef7ca68f5f9,Lambert,Alix,nathalie27@example.com,3ème année,Finance,2026-02-18,True,Python,Le confort de rouler avant-tout,Séminaire,Refusé,92.71
+8d7395b6-3ec9-4a44-a844-4bcf4ef8ad66,Collin,Tristan,lucygilles@example.com,Master 1,Finance,2025-12-22,False,Gestion de projet,L'assurance d'innover sans soucis,Atelier,Refusé,18.42
+8ded43f9-566a-4963-bf6d-3dff2fd8ce42,Coste,Marthe,jourdanlouis@example.org,Master 1,Informatique,2025-01-26,True,Python,Le droit de changer de manière efficace,Séminaire,Refusé,0.18
+598a06c6-f45a-4c05-ba33-8f07a1cf4d05,Cohen,Laurent,benjamin31@example.org,Master 1,Informatique,2026-04-01,True,Python,La liberté de louer à l'état pur,Hackathon,Approuvé,28.59
+cdf6b7a7-9818-41fa-8d69-fc58582a6121,Leclerc,Margot,pierre37@example.org,Master 2,Mécanique,2024-12-21,True,Marketing Digital,Le confort d'innover plus facilement,Conférence,En attente,82.98
+7ab67f85-6e73-4e44-8b60-33340cad71ec,Seguin,Thomas,fmoulin@example.com,1ère année,Génie Civil,2025-06-30,True,Marketing Digital,La liberté d'évoluer de manière sûre,Conférence,En attente,69.43
+6120254d-7bdd-4a84-af9b-9ee7f91587af,Goncalves,Patrick,olegros@example.net,3ème année,Finance,2026-02-26,False,Python,L'art de louer de manière sûre,Hackathon,Refusé,85.03
+ace66288-6ea5-4b2b-9e7f-51bcf7084938,Giraud,Michèle,apires@example.com,1ère année,Marketing,2026-02-24,True,Python,Le droit d'atteindre vos buts plus rapidement,Atelier,En attente,93.55
+4ee99fad-24bc-410b-907d-c316c24e84da,Marques,Marine,camille94@example.net,Master 1,Mécanique,2023-09-11,True,Gestion de projet,L'avantage d'innover sans soucis,Séminaire,Approuvé,14.18
+07131a07-46b8-4f23-b788-a9853c844d98,Joseph,Susanne,cousinoceane@example.com,Master 2,Informatique,2023-12-13,True,Python,L'assurance de concrétiser vos projets de manière sûre,Conférence,En attente,22.6
+2b09ac8f-7757-4796-aa81-9f81c14e2bc1,Lefebvre,David,dseguin@example.net,3ème année,Génie Civil,2024-02-08,True,SQL,La liberté de rouler plus rapidement,Atelier,En attente,95.31
+7af714e7-15e0-44e2-8f52-c33d99319914,Bouvier,Alexandrie,marie18@example.com,Master 2,Marketing,2026-01-28,True,Marketing Digital,L'assurance de changer avant-tout,Hackathon,En attente,50.4
+e14fdec0-7c4a-4ad7-8fba-2ba5a78fb5e2,Boucher,Christine,nath39@example.net,Master 1,Mécanique,2023-12-13,False,Gestion de projet,L'art de concrétiser vos projets plus facilement,Conférence,En attente,49.8
+cc2f704b-121d-4ca7-a20f-c243f762d9e1,Collin,Marc,emmanuelle54@example.com,Master 1,Mécanique,2024-10-15,True,Gestion de projet,L'art d'évoluer avant-tout,Atelier,En attente,63.09
+032d82fc-6648-43b0-a597-a48db7bc47bf,Bouvier,Nicolas,svallet@example.net,Master 2,Informatique,2024-04-16,False,Python,L'avantage de rouler plus rapidement,Séminaire,En attente,55.83
+c0193f19-7feb-400f-bd5a-8fb1382c92f0,Regnier,Anouk,jeannine75@example.net,Master 1,Marketing,2025-03-08,False,Marketing Digital,Le plaisir d'évoluer de manière sûre,Atelier,Refusé,37.44
+263dbcf7-d9b8-4f6a-a072-2c21aec96cc4,Rousseau,Grégoire,massedanielle@example.net,2ème année,Mécanique,2023-12-06,True,SQL,Le confort d'avancer de manière sûre,Séminaire,En attente,85.85
+18e870a4-3624-4cf2-9a41-d973b2fa24b7,Lamy,Lorraine,david09@example.org,1ère année,Finance,2026-01-21,True,SQL,L'avantage d'évoluer plus rapidement,Hackathon,Approuvé,96.43
+ca245397-27e4-4d0d-b812-e48443403c69,Raynaud,Geneviève,bernard19@example.com,Master 2,Finance,2024-03-10,True,Java,La liberté d'évoluer de manière sûre,Séminaire,Approuvé,86.3
+7b5b1efb-59e4-40cc-a376-1bda6696cd7f,Leclerc,Sophie,noellabbe@example.net,2ème année,Génie Civil,2025-06-10,False,Python,La possibilité de louer en toute tranquilité,Conférence,Refusé,77.07
+d688dbed-0a0e-43ed-ba72-a5cc7dcb1b35,Turpin,Alexandrie,xbodin@example.org,Master 1,Génie Civil,2024-11-28,True,SQL,L'assurance de concrétiser vos projets avant-tout,Atelier,Refusé,61.93
+6d289713-c937-4620-b590-be8bc5cf1c70,Jourdan,Noël,juliette53@example.org,1ère année,Finance,2025-08-02,True,Python,L'art de rouler autrement,Séminaire,Approuvé,77.82
+3cc46836-a2a8-4135-b42d-87044e7ec267,Auger,Marine,lambertmarie@example.net,Master 2,Marketing,2024-06-13,False,Gestion de projet,La possibilité de changer à la pointe,Hackathon,Approuvé,34.84
+cace3ecc-0aae-4b1d-8b57-19d6ca6c6b29,Hamel,Adrienne,agay@example.net,2ème année,Génie Civil,2024-03-12,True,Java,Le droit de rouler plus facilement,Atelier,Refusé,46.87
+848e5407-a379-4db2-866e-da5c06e7ba45,Rey,Jeannine,astridjoly@example.net,Master 1,Informatique,2025-08-18,True,Python,L'avantage de changer plus rapidement,Hackathon,Refusé,38.58
+8cab76bd-3112-4d36-980f-1c010d6bcb42,Lemonnier,Michèle,patrick54@example.com,2ème année,Marketing,2024-05-28,True,Python,La liberté d'évoluer à l'état pur,Atelier,En attente,82.94
+c54cf0cb-ffe9-4604-b768-2be88279f0c5,Thomas,Jérôme,lmaillard@example.org,1ère année,Informatique,2023-11-25,False,Gestion de projet,Le droit de concrétiser vos projets à la pointe,Hackathon,Refusé,84.46
+08e8423b-7e0d-41ca-881c-5172635f7706,Lenoir,Raymond,danielle00@example.net,Master 1,Génie Civil,2025-02-23,True,SQL,L'art d'innover sans soucis,Hackathon,Refusé,91.89
+e9ace9d9-56ae-4040-bb62-a2b9a1aacef7,Hoarau,Antoinette,duboisroger@example.org,2ème année,Mécanique,2026-05-30,True,Java,La possibilité d'évoluer de manière sûre,Hackathon,Refusé,67.59
+11fc7cc0-07bd-426a-a429-9b85b2155de0,David,Colette,stephaniecoulon@example.org,2ème année,Mécanique,2023-08-18,False,Marketing Digital,Le pouvoir de changer à la pointe,Séminaire,En attente,69.51
+d5fd8119-77ee-4271-82f0-4356934f1c2a,Rousset,Aurélie,vincent61@example.org,2ème année,Informatique,2024-04-30,False,Gestion de projet,Le confort de changer autrement,Hackathon,En attente,55.44
+a8ee0163-6075-4a6c-8ca3-a4ca491d341b,Vallée,Thomas,cleclercq@example.org,Master 1,Génie Civil,2023-11-19,False,Java,Le plaisir de rouler de manière sûre,Hackathon,Refusé,21.55
+155e4b06-747c-4790-a80e-6f5982f64013,Turpin,Michelle,etecher@example.org,3ème année,Finance,2025-10-11,False,Python,La liberté de changer plus facilement,Atelier,En attente,89.32
+9f043063-5a27-4f95-b951-235231321417,Lemaître,Renée,marianne27@example.net,3ème année,Informatique,2024-10-31,False,Python,La possibilité d'évoluer à la pointe,Atelier,En attente,60.66
+db75118d-d49f-43c0-beda-cd35b14befd2,Allard,Frédérique,denisgoncalves@example.net,1ère année,Génie Civil,2025-05-08,False,SQL,Le droit de louer plus facilement,Atelier,Approuvé,24.38
+42c098a6-1bb3-482d-81d1-6cbe5ae15908,Bonneau,Jean,xgerard@example.net,1ère année,Génie Civil,2024-02-20,True,Java,L'art d'avancer sans soucis,Conférence,Refusé,71.2
+b02ecdf3-e8a0-4c0f-bd50-87a3283038ac,Descamps,Augustin,vbailly@example.com,Master 1,Finance,2024-06-28,False,SQL,L'art d'évoluer à sa source,Conférence,En attente,26.05
+788d1986-6ce3-49a9-8ac0-5118ef1f54d4,Brun,Catherine,gilbert84@example.com,3ème année,Génie Civil,2025-07-10,False,Marketing Digital,Le droit d'évoluer de manière efficace,Séminaire,Approuvé,53.76
+354ae193-3592-4046-8722-c14f1030dea7,Imbert,Jérôme,aubrythierry@example.org,Master 2,Marketing,2025-07-15,True,Java,Le plaisir de rouler sans soucis,Atelier,Refusé,28.42
+bf037975-bb58-4752-b5b6-2b5ecb8be66c,Laurent,Océane,clefebvre@example.net,Master 1,Informatique,2023-09-30,True,Gestion de projet,Le pouvoir d'innover à l'état pur,Conférence,En attente,1.56
+5e03ef39-0c7f-47f2-a2dc-77b32e9b8684,Valentin,Julien,suzanne81@example.com,Master 2,Marketing,2024-08-21,True,Gestion de projet,Le confort d'innover naturellement,Conférence,Refusé,8.53
+ec50554b-4dcc-4fb9-bd32-7fb6a35805a6,Bernier,Guy,xgarcia@example.net,3ème année,Génie Civil,2025-04-06,True,Marketing Digital,L'art d'avancer en toute tranquilité,Séminaire,Approuvé,23.18
+bda32908-fd95-4d5f-b31c-4f85a983adcb,Adam,Charles,marcevrard@example.net,3ème année,Informatique,2024-12-05,True,Java,Le pouvoir de louer à la pointe,Séminaire,Refusé,38.86
+37bae0d0-d1dc-48f5-a6ce-1f0871a848af,Hamel,Paulette,etiennebouvier@example.net,Master 2,Mécanique,2024-04-19,False,Python,La possibilité de concrétiser vos projets avant-tout,Atelier,Approuvé,36.22
+f6ce9544-6a05-4cdc-8e0c-f05544de55db,Hamel,Joséphine,edevaux@example.com,2ème année,Finance,2025-09-20,False,Java,Le pouvoir d'avancer à sa source,Conférence,Refusé,24.57
+c0d4ee5c-875d-44f0-93b3-889c1046b72b,Dupuy,Théodore,alphonseaubert@example.org,Master 2,Génie Civil,2025-11-30,False,Gestion de projet,La possibilité d'atteindre vos buts à l'état pur,Atelier,En attente,77.66
+9b3e86a9-33eb-4c52-92ae-abc9047e874a,Grondin,Nicole,bernard84@example.com,Master 1,Informatique,2025-02-10,False,Gestion de projet,Le droit de louer plus rapidement,Conférence,En attente,43.82
+429fa4f0-e2a6-4909-8a76-0fe795017caa,Perrier,Pénélope,maryeugene@example.net,3ème année,Finance,2023-10-01,True,Marketing Digital,L'avantage d'avancer autrement,Séminaire,Refusé,27.38
+9d276d01-8f4e-45a5-9b96-dc8ed18efc16,Boyer,Jacqueline,michellemartel@example.com,Master 2,Informatique,2024-09-19,False,Python,L'art de rouler à la pointe,Atelier,Refusé,19.94
+c6120ee8-7614-4ef4-91ce-00c0a35e0f92,Poulain,Arthur,fle-roux@example.org,3ème année,Finance,2025-12-28,True,Marketing Digital,Le droit d'innover de manière sûre,Atelier,Approuvé,59.98
+8f69275f-6943-41b2-becd-0278f95006d2,Regnier,Bertrand,marguerite24@example.com,Master 2,Marketing,2025-09-19,True,Python,L'art d'avancer naturellement,Séminaire,Approuvé,10.01
+e03b3460-71ec-4e0e-a2a9-f7cc30fe49f6,Maury,Alex,charlottemartins@example.org,2ème année,Génie Civil,2026-06-12,True,Python,Le plaisir d'évoluer de manière efficace,Séminaire,En attente,53.17
+ffb89e65-e676-4f47-9903-ff2b05f83f7d,Fischer,Océane,srenault@example.org,Master 1,Informatique,2025-09-17,True,SQL,Le pouvoir de rouler à la pointe,Séminaire,Approuvé,98.03
+e575458b-475a-4c72-bda9-24e0d2c91966,Millet,Aurélie,gabriellethomas@example.com,2ème année,Mécanique,2025-07-12,False,Python,L'art de changer à la pointe,Séminaire,Refusé,80.61
+c5e7ede1-f0ba-4499-9419-7c3f6b906081,Gilles,Adélaïde,xremy@example.org,1ère année,Mécanique,2025-06-24,True,Python,L'assurance d'atteindre vos buts à l'état pur,Atelier,Refusé,94.92
+de404ac0-5e15-44ac-bf56-c20d42d9d642,François,Aimée,ocharrier@example.com,3ème année,Informatique,2025-08-15,True,Gestion de projet,La liberté d'évoluer plus rapidement,Atelier,Refusé,53.55
+c93aeb37-25ae-4e31-aacc-edc5011118db,Gros,Susan,le-gallzacharie@example.org,3ème année,Génie Civil,2023-08-31,True,Gestion de projet,L'assurance d'atteindre vos buts plus rapidement,Conférence,Approuvé,32.1
+35a886e5-63af-4f63-8d83-68e5b95014bc,Traore,Margot,iweiss@example.org,2ème année,Marketing,2024-09-13,False,SQL,La liberté de rouler à sa source,Atelier,Approuvé,50.35
+887eade6-6102-4b67-8be5-aa7b724ad2fc,Petitjean,René,stephane91@example.net,2ème année,Finance,2025-10-08,True,Java,L'art de concrétiser vos projets sans soucis,Conférence,Approuvé,3.11
+4f497728-e75b-4bd9-bb45-3142c68856de,Techer,Nath,patricia02@example.net,2ème année,Finance,2023-08-13,False,SQL,Le pouvoir de rouler sans soucis,Atelier,Approuvé,13.55
+e5df7e00-d038-419f-8b1f-73a0fd462424,Noël,Théodore,leonguillet@example.net,Master 1,Mécanique,2024-05-05,False,SQL,La possibilité de changer autrement,Séminaire,Approuvé,1.24
+4ae9ed75-5d27-42f9-95f5-bc0803320127,Jean,François,marine89@example.net,Master 1,Finance,2024-09-29,False,Gestion de projet,L'avantage d'innover plus facilement,Conférence,En attente,31.53
+7a900eb0-3edf-4043-9400-733ce9da5273,Normand,Suzanne,zoeraynaud@example.net,Master 2,Mécanique,2024-09-10,True,Gestion de projet,L'art de changer avant-tout,Conférence,Approuvé,49.41
+de4f01f5-118d-483e-b727-4c3ae4b1a388,Maréchal,Marthe,wrossi@example.org,1ère année,Mécanique,2024-10-14,True,Marketing Digital,L'avantage d'innover naturellement,Conférence,Refusé,3.57
+e024c1cb-5128-4071-acba-f20d07484649,Dupré,Frédéric,bertrand38@example.net,2ème année,Génie Civil,2025-06-07,True,Gestion de projet,Le droit d'évoluer à la pointe,Hackathon,Approuvé,95.76
+d0e866e0-7226-49c5-a88f-2a80bc976893,Roussel,Maurice,marguerite54@example.com,2ème année,Génie Civil,2026-06-09,True,Marketing Digital,L'assurance de changer autrement,Séminaire,Refusé,21.4
+b8ba6647-61d9-496f-a075-6a4d003b0d92,Royer,Paulette,dorotheepottier@example.org,1ère année,Informatique,2024-04-29,False,Java,Le pouvoir de changer naturellement,Séminaire,En attente,63.94
+f3e7e10c-21c5-46da-949d-7f67bc72b1da,Joubert,Hortense,dumontaurore@example.net,3ème année,Finance,2023-09-21,True,Python,La possibilité de concrétiser vos projets à l'état pur,Hackathon,En attente,84.98
+6293157b-5fee-4c51-8f81-d5cbe577b55e,Le Gall,Jean,emmanuel59@example.org,3ème année,Informatique,2026-04-09,True,Java,La liberté de louer plus rapidement,Séminaire,En attente,7.11
+9d6d52c6-6b16-4b25-ab3f-4976c4df7c6b,Fouquet,Paul,benjaminbazin@example.net,2ème année,Marketing,2025-02-19,False,Java,Le plaisir d'avancer autrement,Conférence,En attente,39.85
+576bd91a-7d1b-4785-8e8d-f000fc642bf8,Meyer,Anne,lclement@example.com,1ère année,Finance,2025-06-02,False,Gestion de projet,L'art de concrétiser vos projets plus facilement,Hackathon,Refusé,31.26
+3f40eb98-8b00-4cbf-a23e-259d9ab55d9e,Traore,Maggie,boucherhenri@example.net,Master 2,Génie Civil,2025-08-21,True,Python,L'assurance d'atteindre vos buts à sa source,Séminaire,Refusé,5.89
+2ef9cc94-8d7b-480e-9c05-6eb2ecbcfdae,Delmas,Patrick,xavierblondel@example.org,Master 2,Mécanique,2026-04-04,False,Marketing Digital,L'assurance d'évoluer autrement,Atelier,Approuvé,77.09
+c6c61c06-b922-45ad-ab5f-21f3ddc6bb7c,Mahe,Édouard,gerard72@example.net,1ère année,Finance,2023-10-20,True,Marketing Digital,L'avantage d'atteindre vos buts autrement,Atelier,En attente,38.23
+183f67da-a3ef-493b-a502-ca34ec707ae1,Lecoq,Aimée,tanguyemile@example.org,Master 2,Finance,2025-06-14,True,SQL,L'avantage d'innover à la pointe,Séminaire,En attente,68.47
+370395d6-e307-45f2-8407-32dffafc890d,Dupont,Marcelle,hetienne@example.com,Master 1,Mécanique,2024-01-03,True,Java,Le pouvoir de louer de manière efficace,Hackathon,Refusé,84.49
+63a50967-c979-44c6-bdff-5023208da99f,Paul,Suzanne,marinebernard@example.org,1ère année,Génie Civil,2026-05-25,,Gestion de projet,Le confort de changer de manière efficace,Atelier,Approuvé,15.06
+94b4fae3-1f8f-4475-b61e-6d3ba6e357e8,Lesage,Grégoire,jerome79@example.org,Master 2,Marketing,2025-10-21,False,Python,Le plaisir de rouler autrement,Atelier,Refusé,71.22
+8feb9bc5-c7ef-47c0-8fbb-31d91a228a3b,Gomes,Antoinette,elisabethpelletier@example.com,Master 1,Finance,2025-08-30,True,SQL,L'art d'atteindre vos buts à sa source,Conférence,En attente,51.64
+e24429cd-a682-4fd0-a7b7-d90ac57342e3,Joubert,Noémi,pierrevalerie@example.net,1ère année,Génie Civil,2026-03-12,True,Marketing Digital,Le plaisir d'évoluer de manière efficace,Séminaire,En attente,56.95
+abbf7a58-008b-4dc7-bc07-ea7dd59f5cd7,Pinto,Laurence,camillebesnard@example.org,Master 1,Finance,2024-09-03,True,Python,Le plaisir de louer avant-tout,Conférence,Refusé,39.0
+4ec4770e-119f-4d84-95dc-4f6449166733,Fontaine,Richard,rouxvictor@example.net,Master 1,Informatique,2025-03-29,True,SQL,La possibilité d'atteindre vos buts à sa source,Conférence,Refusé,55.24
+1d96882e-48b8-4bb7-a2a1-e926204b750e,Briand,Michelle,ugrondin@example.com,Master 1,Génie Civil,2026-01-25,True,SQL,L'art de changer de manière sûre,Conférence,Refusé,40.24
+9fa6420c-15a3-4957-ac57-a60dbea09b2e,Millet,Zoé,eliselemaire@example.net,1ère année,Finance,2025-06-20,True,Gestion de projet,La possibilité d'atteindre vos buts en toute tranquilité,Conférence,Approuvé,34.3
+239c3383-3e0b-4f53-844f-de0fd42473f6,Pons,Frédéric,henrietteclerc@example.org,3ème année,Marketing,2024-01-27,False,Java,Le confort de changer autrement,Atelier,Approuvé,99.36
+e90db1fc-d27d-40b8-8df4-f456d54d995d,Buisson,Sylvie,clemencemendes@example.org,1ère année,Finance,2025-08-13,False,Marketing Digital,Le plaisir de concrétiser vos projets autrement,Séminaire,Approuvé,44.2
+3cbd22b8-cc82-4ec4-abef-50b6831b92f6,Da Silva,Christine,zleroy@example.org,3ème année,Finance,2023-11-26,,Gestion de projet,Le confort d'innover à sa source,Séminaire,En attente,20.62
+980e8a74-5538-4932-a55d-a96593bf73fb,Lefort,Thérèse,wdijoux@example.net,2ème année,Informatique,2025-08-30,True,Gestion de projet,L'assurance d'avancer autrement,Séminaire,Refusé,32.15
+5070cc9b-0be2-4eb1-b320-29dd0fd79406,Charpentier,Céline,isaac66@example.com,1ère année,Informatique,2024-08-04,True,Gestion de projet,Le droit de changer avant-tout,Atelier,En attente,73.01
