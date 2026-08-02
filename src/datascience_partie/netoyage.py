@@ -1,51 +1,271 @@
+from faker import Faker
 import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
+import random
+import uuid
+from datetime import datetime, timedelta
 
-# 1. Charger le dataset brut depuis ton dossier local
-print("Chargement de 'dataset_brut.csv'...")
-df = pd.read_csv('dataset_brut.csv')
+fake = Faker()
 
-print(f"Nombre de lignes initiales : {len(df)}")
+# -----------------------------
+# Configuration
+# -----------------------------
+NB_MEMBERS = 100
+NB_SKILLS = 20
+NB_EVENTS = 15
 
-# --- 2. NETTOYAGE DES DONNÉES ---
-# A. Suppression des doublons
-df_clean = df.drop_duplicates()
+# -----------------------------
+# Enums
+# -----------------------------
+ANNEES = [
+    "1A", "2A", "3A", "4A", "5A"
+]
 
-# B. Gestion des valeurs manquantes (imputation sur is_active et suppression des lignes vides critiques)
-mode_is_active = df_clean['is_active'].mode()[0] if not df_clean['is_active'].mode().empty else True
-df_clean['is_active'] = df_clean['is_active'].fillna(mode_is_active)
-df_clean = df_clean.dropna(subset=['member_id', 'email'])
+SPECIALITES = [
+    "AI",
+    "CyberSecurity",
+    "Cloud",
+    "DataScience",
+    "SoftwareEngineering",
+    "Networks"
+]
 
-# C. Standardisation du format texte
-df_clean['email'] = df_clean['email'].str.lower().str.strip()
-df_clean['nom'] = df_clean['nom'].str.title().str.strip()
-df_clean['prenom'] = df_clean['prenom'].str.title().str.strip()
+EVENT_TYPES = [
+    "Workshop",
+    "Hackathon",
+    "Conference",
+    "Training",
+    "Competition"
+]
 
-print(f"Nombre de lignes après nettoyage : {len(df_clean)}")
+APPLICATION_STATUS = [
+    "Pending",
+    "Approved",
+    "Rejected"
+]
 
-# Sauvegarde du nouveau fichier propre
-df_clean.to_csv('dataset_nettoye.csv', index=False)
-print("Fichier 'dataset_nettoye.csv' mis à jour avec succès.")
+EVENT_ROLES = [
+    "Participant",
+    "Volunteer",
+    "Organizer",
+    "Speaker"
+]
 
+# -----------------------------
+# Skill
+# -----------------------------
+skills = []
 
-# --- 3. GÉNÉRATION DU GRAPHIQUE EN BARRES (Bar Chart) ---
-# Configuration du style du graphique
-plt.figure(figsize=(10, 5))
-sns.countplot(data=df_clean, x='specialite', hue='is_active', palette='Set2')
+skill_names = [
+    "Python",
+    "Java",
+    "C++",
+    "Git",
+    "Docker",
+    "Linux",
+    "SQL",
+    "Machine Learning",
+    "Deep Learning",
+    "TensorFlow",
+    "PyTorch",
+    "Flutter",
+    "Android",
+    "React",
+    "NodeJS",
+    "Cybersecurity",
+    "Networking",
+    "Data Analysis",
+    "Cloud",
+    "DevOps"
+]
 
-# Ajout des titres et des labels
-plt.title("Répartition des membres par Spécialité et par Statut Actif", fontsize=14, fontweight='bold')
-plt.xlabel("Spécialité", fontsize=12)
-plt.ylabel("Nombre de membres", fontsize=12)
-plt.xticks(rotation=45)
-plt.legend(title="Is Active")
-plt.tight_layout()
+for i, name in enumerate(skill_names, start=1):
+    skills.append({
+        "id": i,
+        "nom": name
+    })
 
-# Sauvegarde de l'image du graphique en local
-graph_path = 'graphique_specialite.png'
-plt.savefig(graph_path)
+skills_df = pd.DataFrame(skills)
 
+# -----------------------------
+# Members
+# -----------------------------
+members = []
 
-# Affichage du graphique à l'écran
-plt.show()
+member_ids = []
+
+for _ in range(NB_MEMBERS):
+    member_id = str(uuid.uuid4())
+    member_ids.append(member_id)
+
+    members.append({
+        "id": member_id,
+        "nom": fake.last_name(),
+        "prenom": fake.first_name(),
+        "email": fake.unique.email(),
+        "annee": random.choice(ANNEES),
+        "specialite": random.choice(SPECIALITES),
+        "date_adhesion": fake.date_between(
+            start_date="-4y",
+            end_date="today"
+        ),
+        "is_active": random.choice([True, True, True, False])
+    })
+
+members_df = pd.DataFrame(members)
+
+# -----------------------------
+# Certifications
+# -----------------------------
+certifications = []
+
+cert_id = 1
+
+for member in member_ids:
+
+    for _ in range(random.randint(0, 5)):
+        certifications.append({
+            "id": cert_id,
+            "member_id": member,
+            "nom": random.choice(skill_names) + " Certification",
+            "date_obtention": fake.date_between(
+                start_date="-3y",
+                end_date="today"
+            ),
+            "validee": random.choice([True, True, False])
+        })
+
+        cert_id += 1
+
+certifications_df = pd.DataFrame(certifications)
+
+# -----------------------------
+# Events
+# -----------------------------
+events = []
+
+for i in range(1, NB_EVENTS + 1):
+    events.append({
+        "id": i,
+        "titre": fake.catch_phrase(),
+        "date": fake.date_between(
+            start_date="-1y",
+            end_date="+1y"
+        ),
+        "type": random.choice(EVENT_TYPES)
+    })
+
+events_df = pd.DataFrame(events)
+
+# -----------------------------
+# EventParticipation
+# -----------------------------
+participations = []
+
+for member in member_ids:
+
+    nb = random.randint(1, 5)
+
+    event_ids = random.sample(range(1, NB_EVENTS + 1), nb)
+
+    for event in event_ids:
+
+        participations.append({
+            "member_id": member,
+            "event_id": event,
+            "role": random.choice(EVENT_ROLES),
+            "date": fake.date_time_between(
+                start_date="-1y",
+                end_date="now"
+            )
+        })
+
+participations_df = pd.DataFrame(participations)
+
+# -----------------------------
+# TravelGrantApplication
+# -----------------------------
+applications = []
+
+app_id = 1
+
+for member in member_ids:
+
+    if random.random() < 0.35:
+
+        applications.append({
+            "id": app_id,
+            "member_id": member,
+            "date_soumission": fake.date_between(
+                start_date="-2y",
+                end_date="today"
+            ),
+            "statut": random.choice(APPLICATION_STATUS)
+        })
+
+        app_id += 1
+
+applications_df = pd.DataFrame(applications)
+
+# -----------------------------
+# Engagement Score
+# -----------------------------
+scores = []
+
+for member in member_ids:
+
+    scores.append({
+        "member_id": member,
+        "score": round(random.uniform(0, 100), 2),
+        "date_calcul": fake.date_time_between(
+            start_date="-30d",
+            end_date="now"
+        ),
+        "details": {
+            "events": random.randint(0, 15),
+            "certifications": random.randint(0, 6),
+            "applications": random.randint(0, 3)
+        }
+    })
+
+scores_df = pd.DataFrame(scores)
+
+# -----------------------------
+# Member-Skill (Many-to-Many)
+# -----------------------------
+member_skill = []
+
+for member in member_ids:
+
+    nb = random.randint(2, 7)
+
+    selected = random.sample(range(1, NB_SKILLS + 1), nb)
+
+    for skill in selected:
+
+        member_skill.append({
+            "member_id": member,
+            "skill_id": skill
+        })
+
+member_skill_df = pd.DataFrame(member_skill)
+
+# -----------------------------
+# Export CSV
+# -----------------------------
+members_df.to_csv("members.csv", index=False)
+
+skills_df.to_csv("skills.csv", index=False)
+
+member_skill_df.to_csv("member_skill.csv", index=False)
+
+certifications_df.to_csv("certifications.csv", index=False)
+
+events_df.to_csv("events.csv", index=False)
+
+participations_df.to_csv("event_participation.csv", index=False)
+
+applications_df.to_csv("travel_grant_applications.csv", index=False)
+
+scores_df.to_csv("engagement_scores.csv", index=False)
+
+print("Tous les fichiers CSV ont été générés avec succès.")
