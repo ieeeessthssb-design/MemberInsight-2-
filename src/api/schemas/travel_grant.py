@@ -1,11 +1,12 @@
+import uuid
 from datetime import date
 from pydantic import BaseModel, ConfigDict
 
 
 class TravelGrantBase(BaseModel):
-    member_id: str
+    member_id: uuid.UUID
     date_soumission: date
-    statut: str = "Pending"  # Pending, Approved, Rejected
+    statut: str = "Pending"
 
 
 class TravelGrantCreate(BaseModel):

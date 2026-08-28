@@ -228,7 +228,7 @@ class TestTravelGrantSchemaInternals:
 
     def test_response_has_all_fields(self):
         r = TravelGrantResponse(
-            id=1, member_id="abc", date_soumission=date(2025, 12, 1), statut="Pending"
+            id=1, member_id=uuid.uuid4(), date_soumission=date(2025, 12, 1), statut="Pending"
         )
         assert r.statut == "Pending"
 
@@ -265,7 +265,7 @@ class TestEngagementSchemaInternals:
 
     def test_response_has_date_calcul(self):
         r = EngagementResponse(
-            member_id="abc", score=85.0,
+            member_id=uuid.uuid4(), score=85.0,
             date_calcul=datetime(2026, 1, 1), details=None
         )
         assert isinstance(r.date_calcul, datetime)

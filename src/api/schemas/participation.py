@@ -1,11 +1,12 @@
+import uuid
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict
 
 
 class ParticipationBase(BaseModel):
-    member_id: str
+    member_id: uuid.UUID
     event_id: int
-    role: str  # Participant, Volunteer, Organizer, Speaker
+    role: str
     date: datetime
 
 

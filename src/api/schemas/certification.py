@@ -1,16 +1,20 @@
+import uuid
 from datetime import date
 from pydantic import BaseModel, ConfigDict
 
 
 class CertificationBase(BaseModel):
-    member_id: str
+    member_id: uuid.UUID
     nom: str
     date_obtention: date
     validee: bool = False
 
 
-class CertificationCreate(CertificationBase):
-    pass
+class CertificationCreate(BaseModel):
+    member_id: str
+    nom: str
+    date_obtention: date
+    validee: bool = False
 
 
 class CertificationUpdate(BaseModel):

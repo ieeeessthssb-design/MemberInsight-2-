@@ -1,9 +1,10 @@
+import uuid
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict
 
 
 class EngagementBase(BaseModel):
-    member_id: str
+    member_id: uuid.UUID
     score: float
     date_calcul: datetime
     details: dict | None = None
