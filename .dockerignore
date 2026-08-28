@@ -1,0 +1,41 @@
+# ── Version control ──────────────────────────────
+.git
+.gitignore
+
+# ── Python artifacts ─────────────────────────────
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.coverage
+coverage.json
+htmlcov/
+*.egg-info
+dist/
+build/
+
+# ── Virtual environments ─────────────────────────
+.venv
+venv/
+
+# ── IDE & editor ─────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── Test & docs ──────────────────────────────────
+tests/
+docs/
+*.md
+!src/api/README.md
+
+# ── CI/CD ────────────────────────────────────────
+.github/
+
+# ── Data science files (not needed in API) ───────
+src/datascience_partie/
+
+# ── Generated files ──────────────────────────────
+ai_activity.log
+generate_master_requirements.py
