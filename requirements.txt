@@ -1,0 +1,27 @@
+# Master Requirements File
+# Generated automatically grouped by folder source
+
+# ====================
+# Requirements from: src\api
+# ====================
+alembic>=1.13.0
+asyncpg>=0.30.0
+fastapi>=0.115.0
+pydantic-settings>=2.0.0
+sqlalchemy[asyncio]>=2.0.0
+uvicorn[standard]>=0.30.0
+
+# ====================
+# Requirements from: src\datascience_partie\fake_data
+# ====================
+faker
+pandas
+
+# ====================
+# Requirements from: tests
+# ====================
+bandit
+httpx
+pytest
+pytest-cov
+
