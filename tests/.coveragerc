@@ -1,0 +1,9 @@
+[run]
+source = src/api
+omit =
+    src/api/seed.py
+    src/api/routes/*
+
+[report]
+show_missing = true
+precision = 1

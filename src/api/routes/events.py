@@ -1,0 +1,73 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.api.dependencies import get_db
+from src.api.crud import event_crud
+from src.api.schemas.event import EventCreate, EventUpdate, EventResponse
+from src.api.schemas.participation import ParticipationResponse
+
+router = APIRouter()
+
+
+@router.get("/", response_model=list[EventResponse])
+async def list_events(
+    skip: int = 0,
+    limit: int = 100,
+    event_type: str | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    if event_type:
+        return await event_crud.get_by_type(db, event_type=event_type, skip=skip, limit=limit)
+    return await event_crud.get_multi(db, skip=skip, limit=limit)
+
+
+@router.post("/", response_model=EventResponse, status_code=201)
+async def create_event(
+    event_in: EventCreate,
+    db: AsyncSession = Depends(get_db),
+):
+    return await event_crud.create(db, obj_in=event_in)
+
+
+@router.get("/{event_id}", response_model=EventResponse)
+async def get_event(
+    event_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    event = await event_crud.get(db, event_id)
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return event
+
+
+@router.put("/{event_id}", response_model=EventResponse)
+async def update_event(
+    event_id: int,
+    event_in: EventUpdate,
+    db: AsyncSession = Depends(get_db),
+):
+    event = await event_crud.get(db, event_id)
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return await event_crud.update(db, db_obj=event, obj_in=event_in)
+
+
+@router.delete("/{event_id}", status_code=204)
+async def delete_event(
+    event_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    event = await event_crud.remove(db, id=event_id)
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+
+@router.get("/{event_id}/participants", response_model=list[ParticipationResponse])
+async def get_event_participants(
+    event_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    event = await event_crud.get(db, event_id)
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return await event_crud.get_participants(db, event_id)
