@@ -20,10 +20,13 @@ export default function App() {
   const [currentView, setCurrentView] = useState('dashboard');
   const [showNotifications, setShowNotifications] = useState(false);
 
-  // States للفلترة (فلتر واحد برك من كل catégorie)
+  // States للفلترة في الـ Members (فلتر واحد برك من كل catégorie)
   const [selectedYear, setSelectedYear] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState(null);
   const [selectedCommittee, setSelectedCommittee] = useState(null);
+
+  // State للـ Tooltip في الـ Monthly Activity Trend في صفحة الـ Engagement
+  const [hoveredMonth, setHoveredMonth] = useState(null);
 
   const [notifications, setNotifications] = useState([
     { id: 1, text: 'Amine Trabelsi is at risk – 73 days inactive', time: '10m ago', unread: true },
@@ -37,6 +40,20 @@ export default function App() {
     { id: 2, name: 'Nour Khelifi', role: 'Computer Science', year: '1st', status: 'Active', committee: 'Outreach', score: 6.8, events: 9, lastActive: '29 Jul', badges: ['Rising Star'] },
     { id: 3, name: 'Amine Trabelsi', role: 'Embedded Systems', year: '3rd', status: 'At-risk', committee: 'Research', score: 5.2, events: 7, lastActive: '10 May', badges: ['Research Fellow'] },
     { id: 4, name: 'Rania Chatti', role: 'Biomedical Engineering', year: 'Graduate', status: 'Inactive', committee: 'Events', score: 3.1, events: 5, lastActive: '10 Mar', badges: ['Alumni'] },
+  ];
+
+  // بيانات الـ Monthly Activity Trend لصفحة الـ Engagement
+  const monthlyActivityData = [
+    { month: 'Aug', active: 85, score: 6.8 },
+    { month: 'Sep', active: 95, score: 7.0 },
+    { month: 'Oct', active: 92, score: 7.1 },
+    { month: 'Nov', active: 88, score: 6.9 },
+    { month: 'Dec', active: 82, score: 6.7 },
+    { month: 'Jan', active: 90, score: 7.2 },
+    { month: 'Feb', active: 96, score: 7.4 },
+    { month: 'Mar', active: 92, score: 7.1 },
+    { month: 'Apr', active: 95, score: 7.3 },
+    { month: 'May', active: 94, score: 7.2 },
   ];
 
   // تصفية الأعضاء (فلتر واحد لكل نوع)
@@ -84,9 +101,12 @@ export default function App() {
               >
                 <Users size={18} /> Members
               </button>
-              <a href="#" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm">
+              <button 
+                onClick={() => setCurrentView('engagement')}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'engagement' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+              >
                 <TrendingUp size={18} /> Engagement
-              </a>
+              </button>
               <a href="#" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm">
                 <Lightbulb size={18} /> Insights
               </a>
@@ -179,10 +199,10 @@ export default function App() {
           </div>
         </header>
 
-        {/* Dynamic Body Content */}
+        {/* Dynamic Views Content */}
         {currentView === 'dashboard' ? (
           
-          /* DASHBOARD VIEW (مع الأجزاء الكل القديمة المتكاملة) */
+          /* DASHBOARD VIEW */
           <div className="p-8 space-y-6">
             <div className="flex justify-between items-center">
               <div>
@@ -191,7 +211,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Top 4 Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                 <div className="flex justify-between items-start mb-4">
@@ -230,7 +249,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Middle Section: Member Growth & Engagement */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                 <div className="flex justify-between items-center">
@@ -241,7 +259,6 @@ export default function App() {
                   <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">+38.8%</span>
                 </div>
                 <div className="h-48 flex items-end justify-between pt-6 border-b border-slate-100 px-2">
-                  {/* Simple visual representation for growth line chart */}
                   <div className="w-full h-full flex items-end">
                     <svg className="w-full h-full overflow-visible" viewBox="0 0 500 150">
                       <path d="M 0 120 Q 125 100 250 80 T 500 20" fill="none" stroke="#2563eb" strokeWidth="3" />
@@ -266,78 +283,12 @@ export default function App() {
                 </div>
               </div>
             </div>
-
-            {/* Bottom Section: Recent Activity & AI Insights / Top Contributors */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                <div className="flex justify-between items-center">
-                  <h3 className="font-bold text-slate-900 text-sm">Recent Activity</h3>
-                  <a href="#" className="text-xs text-blue-600 font-semibold hover:underline">View all &gt;</a>
-                </div>
-                <div className="space-y-3 text-xs">
-                  <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 transition-colors">
-                    <span className="flex items-center gap-2 font-medium text-slate-700"><span className="w-2 h-2 rounded-full bg-emerald-500"></span> Lina Bouaziz Earned AWS Certification</span>
-                    <span className="text-slate-400">2 hours ago</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 transition-colors">
-                    <span className="flex items-center gap-2 font-medium text-slate-700"><span className="w-2 h-2 rounded-full bg-blue-600"></span> Tarek Mejri Attended Docker Workshop</span>
-                    <span className="text-slate-400">5 hours ago</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 transition-colors">
-                    <span className="flex items-center gap-2 font-medium text-slate-700"><span className="w-2 h-2 rounded-full bg-amber-500"></span> Nour Khelifi Volunteered at Science Fair</span>
-                    <span className="text-slate-400">1 day ago</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 transition-colors">
-                    <span className="flex items-center gap-2 font-medium text-slate-700"><span className="w-2 h-2 rounded-full bg-blue-600"></span> Khalil Ben Ali Organized TechMeet Tunis 2026</span>
-                    <span className="text-slate-400">2 days ago</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-6">
-                <div className="bg-blue-600 text-white p-6 rounded-2xl shadow-sm space-y-3">
-                  <div className="flex justify-between items-center">
-                    <h3 className="font-bold text-sm flex items-center gap-2"><Lightbulb size={16} /> AI Insights</h3>
-                    <span className="text-[10px] bg-blue-500 px-2 py-0.5 rounded-full font-semibold">Live</span>
-                  </div>
-                  <ul className="space-y-2 text-xs text-blue-100">
-                    <li>• Participation dropped 12% in Embedded Systems vs last quarter.</li>
-                    <li>• Software committee leads with 8.4 avg score this month.</li>
-                    <li>• First-year students show strong onboarding engagement.</li>
-                  </ul>
-                  <a href="#" className="text-xs text-white font-semibold underline block pt-1">View all insights &gt;</a>
-                </div>
-
-                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                  <div className="flex justify-between items-center">
-                    <h3 className="font-bold text-slate-900 text-sm">Top Contributors</h3>
-                    <Award size={16} className="text-amber-500" />
-                  </div>
-                  <div className="space-y-3 text-xs">
-                    <div className="flex justify-between items-center">
-                      <span className="font-medium text-slate-700">1. Lina Bouaziz <span className="block text-[10px] text-slate-400">CS</span></span>
-                      <span className="font-bold text-blue-600">9.2</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="font-medium text-slate-700">2. Youssef Hammami <span className="block text-[10px] text-slate-400">EE</span></span>
-                      <span className="font-bold text-blue-600">8.6</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="font-medium text-slate-700">3. Khalil Ben Ali <span className="block text-[10px] text-slate-400">ME</span></span>
-                      <span className="font-bold text-blue-600">8.1</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
-        ) : (
+        ) : currentView === 'members' ? (
 
-          /* MEMBERS EXPLORER VIEW (مع الفلترة المضبوطة) */
+          /* MEMBERS VIEW */
           <div className="flex flex-1 overflow-hidden">
-            
-            {/* Filters Sidebar */}
             <div className="w-64 bg-white border-r border-slate-200 p-6 overflow-y-auto space-y-6">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-slate-900 text-sm">Filters</h3>
@@ -346,7 +297,6 @@ export default function App() {
                 )}
               </div>
 
-              {/* YEAR FILTER */}
               <div>
                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Year</p>
                 <div className="space-y-1 text-sm">
@@ -362,7 +312,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* STATUS FILTER */}
               <div>
                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Status</p>
                 <div className="space-y-1 text-sm">
@@ -378,7 +327,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* COMMITTEE FILTER */}
               <div>
                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Committee</p>
                 <div className="space-y-1 text-sm">
@@ -395,7 +343,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Members Main Area */}
             <div className="flex-1 p-8 overflow-y-auto bg-slate-50 space-y-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -441,6 +388,213 @@ export default function App() {
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+
+        ) : (
+
+          /* ENGAGEMENT VIEW (مع الـ Trend المتحرك، والـ Heatmap، والـ Leaderboard) */
+          <div className="p-8 space-y-6">
+            <div className="flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900">Engagement Analytics</h2>
+                <p className="text-xs text-slate-400">Aug 5, 2026</p>
+              </div>
+            </div>
+
+            {/* Engagement Top 4 Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl w-fit mb-3"><TrendingUp size={20} /></div>
+                <h3 className="text-3xl font-bold text-slate-900">7.0</h3>
+                <p className="text-xs font-semibold text-slate-800 mt-1">Average Score</p>
+                <p className="text-[11px] text-slate-400">All members</p>
+              </div>
+
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl w-fit mb-3"><Award size={20} /></div>
+                <h3 className="text-3xl font-bold text-slate-900">7.9</h3>
+                <p className="text-xs font-semibold text-slate-800 mt-1">Median Score</p>
+                <p className="text-[11px] text-slate-400">50th percentile</p>
+              </div>
+
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl w-fit mb-3"><Users size={20} /></div>
+                <h3 className="text-3xl font-bold text-slate-900">3</h3>
+                <p className="text-xs font-semibold text-slate-800 mt-1">Top Members</p>
+                <p className="text-[11px] text-slate-400">Score ≥ 8.0</p>
+              </div>
+
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div className="p-2.5 bg-red-50 text-red-600 rounded-xl w-fit mb-3"><AlertTriangle size={20} /></div>
+                <h3 className="text-3xl font-bold text-slate-900">1</h3>
+                <p className="text-xs font-semibold text-slate-800 mt-1">Inactive Members</p>
+                <p className="text-[11px] text-slate-400">Need follow-up</p>
+              </div>
+            </div>
+
+            {/* Monthly Activity Trend & Score Distribution */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              
+              {/* Monthly Activity Trend (متحرك بالـ Hover والتولتيب كيف ما طلبت) */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 relative">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-sm">Monthly Activity Trend</h3>
+                    <p className="text-xs text-slate-400">Active members & avg score</p>
+                  </div>
+                </div>
+
+                <div className="h-56 relative flex items-end justify-between pt-8 px-2 border-b border-slate-100">
+                  {/* Tooltip dynamically showing on hover */}
+                  {hoveredMonth && (
+                    <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[11px] py-1 px-3 rounded-lg shadow-lg flex gap-3 z-30 transition-all pointer-events-none">
+                      <span className="font-bold">{hoveredMonth.month}</span>
+                      <span>Active: <strong className="text-blue-400">{hoveredMonth.active}</strong></span>
+                      <span>Avg Score: <strong className="text-emerald-400">{hoveredMonth.score}</strong></span>
+                    </div>
+                  )}
+
+                  <svg className="w-full h-full overflow-visible" viewBox="0 0 500 160">
+                    <path d="M 0 100 Q 60 70 120 75 T 240 110 T 360 60 T 480 65" fill="none" stroke="#2563eb" strokeWidth="3" />
+                    <path d="M 0 145 Q 60 143 120 144 T 240 143 T 360 142 T 480 142" fill="none" stroke="#d97706" strokeWidth="2" />
+                  </svg>
+                </div>
+
+                <div className="flex justify-between text-[11px] text-slate-400 px-2">
+                  {monthlyActivityData.map((item, idx) => (
+                    <span 
+                      key={idx} 
+                      onMouseEnter={() => setHoveredMonth(item)}
+                      onMouseLeave={() => setHoveredMonth(null)}
+                      className="cursor-pointer hover:text-blue-600 font-medium transition-colors"
+                    >
+                      {item.month}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Score Distribution Bar Chart */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">Score Distribution</h3>
+                  <p className="text-xs text-slate-400">Number of members by score range</p>
+                </div>
+                <div className="h-56 flex items-end justify-between gap-2 pt-6 px-2 border-b border-slate-100">
+                  {[2, 4, 11, 16, 22, 26, 12, 4].map((val, idx) => (
+                    <div key={idx} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                      <div 
+                        className="w-full bg-blue-600 rounded-t-lg transition-all hover:bg-blue-700" 
+                        style={{ height: `${val * 6.5}%` }}
+                      ></div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex justify-between text-[10px] text-slate-400">
+                  <span>0-2</span><span>2-4</span><span>4-5</span><span>5-6</span><span>6-7</span><span>7-8</span><span>8-9</span><span>9-10</span>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Participation Heatmap (أسبوعية لمدة 12 أسبوع كيف ما ظهرت في الصورة) */}
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">Participation Heatmap</h3>
+                <p className="text-xs text-slate-400">Member activity over the past 12 weeks</p>
+              </div>
+
+              <div className="space-y-2 pt-2">
+                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, dIdx) => (
+                  <div key={dIdx} className="flex items-center gap-3 text-xs text-slate-500">
+                    <span className="w-8">{day}</span>
+                    <div className="flex gap-1.5 flex-1">
+                      {[...Array(12)].map((_, wIdx) => {
+                        const intensity = (dIdx + wIdx) % 4;
+                        const bgColors = ['bg-slate-100', 'bg-blue-200', 'bg-blue-400', 'bg-blue-600'];
+                        return (
+                          <div 
+                            key={wIdx} 
+                            className={`h-5 flex-1 rounded-md ${bgColors[intensity]} transition-transform hover:scale-110 cursor-pointer`}
+                          ></div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-end gap-2 text-[10px] text-slate-400 pt-2">
+                <span>Less</span>
+                <div className="flex gap-1">
+                  <span className="w-3 h-3 bg-slate-100 rounded-sm"></span>
+                  <span className="w-3 h-3 bg-blue-200 rounded-sm"></span>
+                  <span className="w-3 h-3 bg-blue-400 rounded-sm"></span>
+                  <span className="w-3 h-3 bg-blue-600 rounded-sm"></span>
+                </div>
+                <span>More</span>
+              </div>
+            </div>
+
+            {/* Engagement by Committee & Top Contributors Leaderboard */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h3 className="font-bold text-slate-900 text-sm">Engagement by Committee</h3>
+                <div className="space-y-4 text-xs pt-2">
+                  {[
+                    { name: 'Software', members: 18, score: 8.4, width: '90%' },
+                    { name: 'Hardware', members: 14, score: 7.8, width: '80%' },
+                    { name: 'Events', members: 12, score: 7.5, width: '75%' },
+                    { name: 'Research', members: 9, score: 7.1, width: '70%' },
+                    { name: 'Media', members: 8, score: 7.0, width: '65%' },
+                    { name: 'Outreach', members: 7, score: 6.8, width: '60%' },
+                  ].map((com, idx) => (
+                    <div key={idx} className="space-y-1">
+                      <div className="flex justify-between font-semibold text-slate-700">
+                        <span>{com.name}</span>
+                        <span className="text-slate-400">{com.members} members · <strong className="text-blue-600">{com.score}</strong></span>
+                      </div>
+                      <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div className="bg-blue-600 h-full rounded-full" style={{ width: com.width }}></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h3 className="font-bold text-slate-900 text-sm">Top Contributors Leaderboard</h3>
+                <div className="space-y-4 text-xs pt-2">
+                  {[
+                    { rank: 1, name: 'Lina Bouaziz', dept: 'Computer Science', score: 9.2, width: '95%' },
+                    { rank: 2, name: 'Youssef Hammami', dept: 'Electrical Engineering', score: 8.6, width: '88%' },
+                    { rank: 3, name: 'Khalil Ben Ali', dept: 'Mechanical Eng.', score: 8.1, width: '82%' },
+                    { rank: 4, name: 'Tarek Mejri', dept: 'Software Eng.', score: 7.9, width: '78%' },
+                    { rank: 5, name: 'Sara Mansouri', dept: 'Software Eng.', score: 7.4, width: '72%' },
+                  ].map((user, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <span className="font-bold text-slate-400 w-4">{user.rank}</span>
+                        <div className="w-8 h-8 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center font-bold text-xs">
+                          {user.name.split(' ').map(n => n[0]).join('')}
+                        </div>
+                        <div>
+                          <p className="font-bold text-slate-900">{user.name}</p>
+                          <p className="text-[10px] text-slate-400">{user.dept}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 w-1/3 justify-end">
+                        <div className="w-16 bg-slate-100 h-2 rounded-full overflow-hidden hidden sm:block">
+                          <div className="bg-emerald-500 h-full rounded-full" style={{ width: user.width }}></div>
+                        </div>
+                        <span className="font-bold text-blue-600 text-sm">{user.score}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
             </div>
 
           </div>
