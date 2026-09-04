@@ -1,0 +1,114 @@
+"""
+Shared test fixtures for the MemberInsight test suite.
+
+Each test gets a fresh session. Data created during tests is cleaned up
+via table truncation after each test.
+"""
+import asyncio
+import uuid
+from datetime import date
+
+import pytest
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from src.api.config import get_settings
+from src.api.main import app
+from src.api.dependencies import get_db
+from src.api.models import Member, Skill, Event
+
+settings = get_settings()
+
+# Engine for schema introspection (no transaction state)
+info_engine = create_async_engine(settings.DATABASE_URL, echo=False)
+
+# Tables to truncate between tests (in FK-safe order)
+TRUNCATE_TABLES = [
+    "engagement_scores",
+    "travel_grant_applications",
+    "event_participation",
+    "certifications",
+    "member_skill",
+    "members",
+    "skills",
+    "events",
+]
+
+
+@pytest.fixture(scope="session")
+def event_loop():
+    loop = asyncio.new_event_loop()
+    yield loop
+    loop.close()
+
+
+@pytest_asyncio.fixture(scope="function")
+async def db_session():
+    """
+    Provide an async session. After the test, truncate all tables
+    to ensure clean state.
+    """
+    engine = create_async_engine(settings.DATABASE_URL, echo=False)
+    async with engine.connect() as conn:
+        session = AsyncSession(bind=conn, expire_on_commit=False)
+        yield session
+        await session.close()
+
+        # Clean up: truncate all tables
+        for table in TRUNCATE_TABLES:
+            await conn.execute(text(f"TRUNCATE TABLE {table} RESTART IDENTITY CASCADE"))
+        await conn.commit()
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture(scope="function")
+async def client(db_session: AsyncSession):
+    async def override_get_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        yield ac
+    app.dependency_overrides.clear()
+
+
+# ── Pre-seeded Data Fixtures ──
+
+@pytest_asyncio.fixture
+async def seeded_member(db_session: AsyncSession) -> Member:
+    member = Member(
+        id=uuid.uuid4(),
+        nom="TestUser",
+        prenom="TestPrenom",
+        email=f"test.{uuid.uuid4().hex[:8]}@test.com",
+        annee="2A",
+        specialite="DataScience",
+        date_adhesion=date(2024, 6, 1),
+        is_active=True,
+    )
+    db_session.add(member)
+    await db_session.flush()
+    return member
+
+
+@pytest_asyncio.fixture
+async def seeded_skill(db_session: AsyncSession) -> Skill:
+    skill = Skill(nom=f"Skill_{uuid.uuid4().hex[:6]}")
+    db_session.add(skill)
+    await db_session.flush()
+    return skill
+
+
+@pytest_asyncio.fixture
+async def seeded_event(db_session: AsyncSession) -> Event:
+    event = Event(
+        titre="Test Event",
+        date=date(2026, 7, 1),
+        type="Workshop",
+    )
+    db_session.add(event)
+    await db_session.flush()
+    return event
