@@ -62,6 +62,7 @@ export default function App() {
 
   // ── Live backend data (FastAPI) ──────────────────────────────
   const [members, setMembers] = useState(MOCK_MEMBERS);
+  const [stats, setStats] = useState(null);
   const [isLive, setIsLive] = useState(false);
   const [apiStatus, setApiStatus] = useState('connecting'); // connecting | live | offline
 
@@ -70,9 +71,13 @@ export default function App() {
 
     async function loadBackendData() {
       try {
-        const [memberRows, scoreRows] = await Promise.all([
+        const [memberRows, scoreRows, statsData] = await Promise.all([
           fetchAllPages('/api/v1/members/'),
           fetchAllPages('/api/v1/engagement-scores/'),
+          fetch('/api/v1/stats/dashboard').then((r) => {
+            if (!r.ok) throw new Error(`API error ${r.status}`);
+            return r.json();
+          }),
         ]);
 
         // Keep the most recent engagement score per member.
@@ -95,6 +100,7 @@ export default function App() {
 
         if (!cancelled) {
           setMembers(live);
+          setStats(statsData);
           setIsLive(true);
           setApiStatus('live');
         }
@@ -136,6 +142,40 @@ export default function App() {
   };
 
   const unreadCount = notifications.filter(n => n.unread).length;
+
+  // ── Dashboard values derived from /api/v1/stats/dashboard ──
+  const k = stats ? stats.kpis : null;
+  const dist = stats
+    ? Object.fromEntries(stats.score_distribution.map((b) => [b.label, b.count]))
+    : null;
+  const scored = k && k.scored_members ? k.scored_members : 0;
+  const pctInBands = (labels) => {
+    if (!dist || scored === 0) return null;
+    const sum = labels.reduce((acc, l) => acc + (dist[l] || 0), 0);
+    return Math.round((sum / scored) * 100);
+  };
+  const excellentPct = pctInBands(['80-100']);
+  const goodPct = pctInBands(['60-80']);
+  const averagePct = pctInBands(['40-60']);
+  const atRiskPct = pctInBands(['0-20', '20-40']);
+
+  // Member growth polyline over the last 14 months.
+  let growthD = null;
+  let growthPctLabel = null;
+  if (stats && stats.member_growth.length > 1) {
+    const growth = stats.member_growth.map((g) => g.count);
+    const max = Math.max(...growth, 1);
+    const points = growth.map((v, i) => {
+      const x = (i / (growth.length - 1)) * 500;
+      const y = 150 - 10 - (v / max) * 130;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    growthD = points.map((p, i) => (i === 0 ? `M ${p}` : `L ${p}`)).join(' ');
+    const first = growth[0];
+    if (first > 0) {
+      growthPctLabel = `${(((growth[growth.length - 1] - first) / first) * 100).toFixed(1)}%`;
+    }
+  }
 
   return (
     <div className="flex h-screen bg-slate-50 font-sans text-slate-800 overflow-hidden">
@@ -288,7 +328,7 @@ export default function App() {
                   <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl"><Users size={20} /></div>
                   <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg flex items-center gap-1">+5.8% <ArrowUpRight size={12} /></span>
                 </div>
-                <h3 className="text-3xl font-bold text-slate-900">108</h3>
+                <h3 className="text-3xl font-bold text-slate-900">{k ? k.total_members : 108}</h3>
                 <p className="text-xs text-slate-400 mt-1">Total Members</p>
               </div>
 
@@ -297,7 +337,7 @@ export default function App() {
                   <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl"><Activity size={20} /></div>
                   <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg flex items-center gap-1">+13.2% <ArrowUpRight size={12} /></span>
                 </div>
-                <h3 className="text-3xl font-bold text-slate-900">100</h3>
+                <h3 className="text-3xl font-bold text-slate-900">{k ? k.active_members : 100}</h3>
                 <p className="text-xs text-slate-400 mt-1">Active Members</p>
               </div>
 
@@ -306,7 +346,7 @@ export default function App() {
                   <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl"><TrendingUp size={20} /></div>
                   <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg flex items-center gap-1">+0.4 <ArrowUpRight size={12} /></span>
                 </div>
-                <h3 className="text-3xl font-bold text-slate-900">7.0</h3>
+                <h3 className="text-3xl font-bold text-slate-900">{k && k.avg_engagement != null ? k.avg_engagement : 7.0}</h3>
                 <p className="text-xs text-slate-400 mt-1">Avg Engagement</p>
               </div>
 
@@ -315,7 +355,7 @@ export default function App() {
                   <div className="p-2.5 bg-red-50 text-red-600 rounded-xl"><AlertTriangle size={20} /></div>
                   <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded-lg">-2</span>
                 </div>
-                <h3 className="text-3xl font-bold text-slate-900">14</h3>
+                <h3 className="text-3xl font-bold text-slate-900">{k ? k.at_risk_members : 14}</h3>
                 <p className="text-xs text-slate-400 mt-1">At-Risk Members</p>
               </div>
             </div>
@@ -327,12 +367,12 @@ export default function App() {
                     <h3 className="font-bold text-slate-900 text-sm">Member Growth</h3>
                     <p className="text-xs text-slate-400">Past 14 months</p>
                   </div>
-                  <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">+38.8%</span>
+                  <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">{growthPctLabel || '+38.8%'}</span>
                 </div>
                 <div className="h-48 flex items-end justify-between pt-6 border-b border-slate-100 px-2">
                   <div className="w-full h-full flex items-end">
                     <svg className="w-full h-full overflow-visible" viewBox="0 0 500 150">
-                      <path d="M 0 120 Q 125 100 250 80 T 500 20" fill="none" stroke="#2563eb" strokeWidth="3" />
+                      <path d={growthD || 'M 0 120 Q 125 100 250 80 T 500 20'} fill="none" stroke="#2563eb" strokeWidth="3" />
                     </svg>
                   </div>
                 </div>
@@ -347,10 +387,10 @@ export default function App() {
                   </div>
                 </div>
                 <div className="space-y-1.5 text-xs">
-                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span> Excellent (8-10)</span> <span className="font-semibold">22%</span></div>
-                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-600"></span> Good (6-8)</span> <span className="font-semibold">38%</span></div>
-                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500"></span> Average (4-6)</span> <span className="font-semibold">28%</span></div>
-                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500"></span> At Risk (&lt;4)</span> <span className="font-semibold">12%</span></div>
+                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span> Excellent (80+)</span> <span className="font-semibold">{excellentPct != null ? excellentPct + '%' : '22%'}</span></div>
+                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-600"></span> Good (60-80)</span> <span className="font-semibold">{goodPct != null ? goodPct + '%' : '38%'}</span></div>
+                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500"></span> Average (40-60)</span> <span className="font-semibold">{averagePct != null ? averagePct + '%' : '28%'}</span></div>
+                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500"></span> At Risk (&lt;40)</span> <span className="font-semibold">{atRiskPct != null ? atRiskPct + '%' : '12%'}</span></div>
                 </div>
               </div>
             </div>

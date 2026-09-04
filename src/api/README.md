@@ -123,6 +123,14 @@ Open **http://localhost:8000/docs** for interactive Swagger UI.
 | `GET` | `/api/v1/engagement-scores/members/{id}` | Get member's latest score |
 | `PUT` | `/api/v1/engagement-scores/members/{id}` | Update member's score |
 
+### Dashboard / Stats
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/stats/dashboard` | Aggregated data for the dashboard: KPIs (totals, active/inactive, average engagement, at-risk count), member growth over 14 months, monthly activity trend over 12 months, score distribution in 5 bands (0-20 … 80-100), 12-week participation heatmap, and top-10 members by engagement score |
+
+Note: `engagement_scores` keeps one row per member (member_id is the PK), so score-based metrics use each member's current score. Scores are on a 0-100 scale. Monthly activity and the heatmap come from participation dates. "At risk" = current score < 40.
+
 ## Response Headers
 
 Every response includes:

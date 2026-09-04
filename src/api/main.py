@@ -14,6 +14,7 @@ from src.api.routes import (
     participations,
     travel_grants,
     engagement,
+    stats,
 )
 
 settings = get_settings()
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
             {"name": "Participations", "description": "Member-event participation tracking"},
             {"name": "Travel Grants", "description": "Travel grant application management"},
             {"name": "Engagement Scores", "description": "Member engagement scoring"},
+            {"name": "Dashboard", "description": "Aggregated stats for the dashboard"},
         ],
     )
 
@@ -74,6 +76,7 @@ def create_app() -> FastAPI:
     app.include_router(participations.router, prefix="/api/v1/participations", tags=["Participations"])
     app.include_router(travel_grants.router, prefix="/api/v1/travel-grants", tags=["Travel Grants"])
     app.include_router(engagement.router, prefix="/api/v1/engagement-scores", tags=["Engagement Scores"])
+    app.include_router(stats.router, prefix="/api/v1/stats", tags=["Dashboard"])
 
     return app
 

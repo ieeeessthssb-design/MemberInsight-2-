@@ -1,0 +1,195 @@
+"""Dashboard aggregation endpoints.
+
+Data notes:
+- ``engagement_scores`` keeps one row per member (member_id is the primary
+  key), so there is no historical score series. Score-based metrics
+  (KPIs, distribution, leaderboard) therefore use the current score of
+  each member.
+- Monthly activity and the participation heatmap are derived from
+  ``event_participation.date`` rows, which do carry a history.
+- Engagement scores are on a 0-100 scale (see the generated datasets and
+  the engagement routes' tests, e.g. ``score=85.5``).
+- "At risk" is defined as a member whose current engagement score is < 40.0.
+"""
+from datetime import date, timedelta
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.api.dependencies import get_db
+from src.api.models import Member, EngagementScore, EventParticipation
+from src.api.schemas.stats import (
+    DashboardKpis,
+    DashboardStats,
+    GrowthPoint,
+    Heatmap,
+    ScoreBand,
+    TopMember,
+    TrendPoint,
+)
+
+router = APIRouter()
+
+AT_RISK_THRESHOLD = 40.0
+
+# Score bands over the 0-100 engagement scale: [low, high).
+SCORE_BANDS = [
+    ("0-20", 0.0, 20.0),
+    ("20-40", 20.0, 40.0),
+    ("40-60", 40.0, 60.0),
+    ("60-80", 60.0, 80.0),
+    ("80-100", 80.0, float("inf")),
+]
+
+WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+
+def _last_n_months(n: int, ref: date | None = None) -> list[str]:
+    """Return the last ``n`` month keys ("YYYY-MM"), oldest first, ending at ``ref``."""
+    y, m = (ref or date.today()).year, (ref or date.today()).month
+    keys: list[str] = []
+    for _ in range(n):
+        keys.append(f"{y:04d}-{m:02d}")
+        m -= 1
+        if m == 0:
+            m, y = 12, y - 1
+    return list(reversed(keys))
+
+
+def _last_n_week_starts(n: int, ref: date | None = None) -> list[date]:
+    """Return the Monday dates of the last ``n`` ISO weeks, oldest first."""
+    today = ref or date.today()
+    current_monday = today - timedelta(days=today.weekday())
+    return [current_monday - timedelta(weeks=i) for i in range(n - 1, -1, -1)]
+
+
+def _band_for(score: float) -> str:
+    for label, low, high in SCORE_BANDS:
+        if low <= score < high:
+            return label
+    return SCORE_BANDS[-1][0]
+
+
+@router.get("/dashboard", response_model=DashboardStats, tags=["Dashboard"])
+async def get_dashboard_stats(db: AsyncSession = Depends(get_db)):
+    """Aggregate counters and trends for the dashboard UI."""
+    now = date.today()
+
+    member_rows = (
+        await db.execute(
+            select(
+                Member.id,
+                Member.prenom,
+                Member.nom,
+                Member.date_adhesion,
+                Member.is_active,
+            )
+        )
+    ).all()
+    score_rows = (
+        await db.execute(select(EngagementScore.member_id, EngagementScore.score))
+    ).all()
+    participation_rows = (
+        await db.execute(select(EventParticipation.member_id, EventParticipation.date))
+    ).all()
+
+    total_members = len(member_rows)
+    active_members = sum(1 for m in member_rows if m.is_active)
+    inactive_members = total_members - active_members
+
+    score_by_member = {s.member_id: s.score for s in score_rows}
+    scored_members = len(score_by_member)
+    avg_engagement = (
+        round(sum(score_by_member.values()) / scored_members, 1)
+        if scored_members
+        else None
+    )
+    at_risk_members = sum(1 for v in score_by_member.values() if v < AT_RISK_THRESHOLD)
+
+    # ── Member growth: new members per month over the last 14 months ──
+    growth_by_month = {}
+    for m in member_rows:
+        key = m.date_adhesion.strftime("%Y-%m")
+        growth_by_month[key] = growth_by_month.get(key, 0) + 1
+    member_growth = [
+        GrowthPoint(month=key, count=growth_by_month.get(key, 0))
+        for key in _last_n_months(14, now)
+    ]
+
+    # ── Monthly activity trend from participation dates (last 12 months) ──
+    trend_months = set(_last_n_months(12, now))
+    trend = {key: {"active": set(), "count": 0} for key in trend_months}
+    for p in participation_rows:
+        key = p.date.strftime("%Y-%m")
+        if key in trend:
+            trend[key]["active"].add(p.member_id)
+            trend[key]["count"] += 1
+    monthly_trend = [
+        TrendPoint(
+            month=key,
+            active_members=len(trend[key]["active"]),
+            participations=trend[key]["count"],
+        )
+        for key in sorted(trend)
+    ]
+
+    # ── Score distribution over the 0-100 scale bands ──
+    band_counts = {label: 0 for label, _, _ in SCORE_BANDS}
+    for score in score_by_member.values():
+        band_counts[_band_for(score)] += 1
+    score_distribution = [
+        ScoreBand(label=label, count=band_counts[label]) for label, _, _ in SCORE_BANDS
+    ]
+
+    # ── Participation heatmap: last 12 weeks, 7 weekday rows ──
+    week_starts = _last_n_week_starts(12, now)
+    oldest = week_starts[0]
+    counts = [[0] * len(week_starts) for _ in range(7)]
+    for p in participation_rows:
+        day = p.date.date()
+        if day < oldest or day > now:
+            continue
+        idx = (day - oldest).days // 7
+        if 0 <= idx < len(week_starts):
+            counts[day.weekday()][idx] += 1
+    heatmap = Heatmap(
+        days=WEEKDAYS,
+        week_starts=[d.isoformat() for d in week_starts],
+        counts=counts,
+    )
+
+    # ── Top members by current engagement score ──
+    name_by_id = {m.id: m for m in member_rows}
+    ranked = sorted(
+        ((member_id, score) for member_id, score in score_by_member.items()),
+        key=lambda pair: (-pair[1], name_by_id[pair[0]].prenom.lower()),
+    )
+    top_members = []
+    for rank, (member_id, score) in enumerate(ranked[:10], start=1):
+        member = name_by_id[member_id]
+        top_members.append(
+            TopMember(
+                rank=rank,
+                member_id=member_id,
+                prenom=member.prenom,
+                nom=member.nom,
+                score=score,
+            )
+        )
+
+    return DashboardStats(
+        kpis=DashboardKpis(
+            total_members=total_members,
+            active_members=active_members,
+            inactive_members=inactive_members,
+            scored_members=scored_members,
+            avg_engagement=avg_engagement,
+            at_risk_members=at_risk_members,
+        ),
+        member_growth=member_growth,
+        monthly_trend=monthly_trend,
+        score_distribution=score_distribution,
+        heatmap=heatmap,
+        top_members=top_members,
+    )
