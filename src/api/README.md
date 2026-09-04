@@ -148,7 +148,7 @@ Every response includes:
 pytest --ignore=tests/test_data_generation.py
 
 # Run with coverage
-pytest --cov=src/api --cov-config=tests/.coveragerc --cov-report=term-missing
+pytest --cov=src/api --cov-config=.coveragerc --cov-report=term-missing
 
 # Run specific test file
 pytest tests/test_api.py -v
