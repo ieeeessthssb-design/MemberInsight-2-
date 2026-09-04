@@ -36,6 +36,10 @@ docs/
 # ── Data science files (not needed in API) ───────
 src/datascience_partie/
 
+# ── Frontend (not needed in API image) ───────────
+src/frontend/
+node_modules
+
 # ── Generated files ──────────────────────────────
 ai_activity.log
 generate_master_requirements.py

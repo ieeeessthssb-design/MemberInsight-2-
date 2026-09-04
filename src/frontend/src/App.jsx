@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   LayoutDashboard, 
   Users, 
@@ -15,6 +15,24 @@ import {
   Clock,
   Award
 } from 'lucide-react';
+
+const YEAR_MAP = { '1A': '1st', '2A': '2nd', '3A': '3rd', '4A': '4th', '5A': 'Graduate' };
+
+const mapAnnee = (annee) => YEAR_MAP[annee] || annee;
+
+async function fetchAllPages(url, pageSize = 100) {
+  const rows = [];
+  let skip = 0;
+  for (;;) {
+    const res = await fetch(`${url}?skip=${skip}&limit=${pageSize}`);
+    if (!res.ok) throw new Error(`API error ${res.status}`);
+    const batch = await res.json();
+    rows.push(...batch);
+    if (batch.length < pageSize) break;
+    skip += pageSize;
+  }
+  return rows;
+}
 
 export default function App() {
   const [currentView, setCurrentView] = useState('dashboard');
@@ -35,12 +53,59 @@ export default function App() {
     { id: 4, text: 'New monthly engagement report is ready', time: '1d ago', unread: false },
   ]);
 
-  const allMembers = [
+  const MOCK_MEMBERS = [
     { id: 1, name: 'Sara Mansouri', role: 'Software Engineering', year: '2nd', status: 'Active', committee: 'Media', score: 7.4, events: 12, lastActive: '20 Jul', badges: ['Media Star', 'Event Attendee'] },
     { id: 2, name: 'Nour Khelifi', role: 'Computer Science', year: '1st', status: 'Active', committee: 'Outreach', score: 6.8, events: 9, lastActive: '29 Jul', badges: ['Rising Star'] },
     { id: 3, name: 'Amine Trabelsi', role: 'Embedded Systems', year: '3rd', status: 'At-risk', committee: 'Research', score: 5.2, events: 7, lastActive: '10 May', badges: ['Research Fellow'] },
     { id: 4, name: 'Rania Chatti', role: 'Biomedical Engineering', year: 'Graduate', status: 'Inactive', committee: 'Events', score: 3.1, events: 5, lastActive: '10 Mar', badges: ['Alumni'] },
   ];
+
+  // ── Live backend data (FastAPI) ──────────────────────────────
+  const [members, setMembers] = useState(MOCK_MEMBERS);
+  const [isLive, setIsLive] = useState(false);
+  const [apiStatus, setApiStatus] = useState('connecting'); // connecting | live | offline
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadBackendData() {
+      try {
+        const [memberRows, scoreRows] = await Promise.all([
+          fetchAllPages('/api/v1/members/'),
+          fetchAllPages('/api/v1/engagement-scores/'),
+        ]);
+
+        // Keep the most recent engagement score per member.
+        const latestScoreByMember = {};
+        scoreRows.forEach((s) => {
+          const prev = latestScoreByMember[s.member_id];
+          if (!prev || new Date(s.date_calcul) > new Date(prev.date_calcul)) {
+            latestScoreByMember[s.member_id] = s;
+          }
+        });
+
+        const live = memberRows.map((m) => ({
+          id: m.id,
+          name: `${m.prenom} ${m.nom}`.trim(),
+          role: m.specialite,
+          year: mapAnnee(m.annee),
+          status: m.is_active ? 'Active' : 'Inactive',
+          score: latestScoreByMember[m.id] ? latestScoreByMember[m.id].score : null,
+        }));
+
+        if (!cancelled) {
+          setMembers(live);
+          setIsLive(true);
+          setApiStatus('live');
+        }
+      } catch {
+        if (!cancelled) setApiStatus('offline');
+      }
+    }
+
+    loadBackendData();
+    return () => { cancelled = true; };
+  }, []);
 
   // بيانات الـ Monthly Activity Trend لصفحة الـ Engagement
   const monthlyActivityData = [
@@ -57,7 +122,7 @@ export default function App() {
   ];
 
   // تصفية الأعضاء (فلتر واحد لكل نوع)
-  const filteredMembers = allMembers.filter(member => {
+  const filteredMembers = members.filter(member => {
     const matchYear = selectedYear ? member.year === selectedYear : true;
     const matchStatus = selectedStatus ? member.status.toLowerCase() === selectedStatus.toLowerCase() : true;
     const matchCommittee = selectedCommittee ? member.committee.toLowerCase() === selectedCommittee.toLowerCase() : true;
@@ -192,6 +257,12 @@ export default function App() {
               )}
             </div>
 
+            {apiStatus !== 'connecting' && (
+              <span className={`text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${apiStatus === 'live' ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
+                {apiStatus === 'live' ? '● API live' : '● API offline · mock data'}
+              </span>
+            )}
+
             <div className="flex items-center gap-2 border-l pl-4 border-slate-200">
               <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-xs">OA</div>
               <span className="text-sm font-semibold text-slate-700">Omar Aziz</span>
@@ -315,7 +386,7 @@ export default function App() {
               <div>
                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Status</p>
                 <div className="space-y-1 text-sm">
-                  {['Active', 'At-risk', 'Inactive'].map((st) => (
+                  {(isLive ? ['Active', 'Inactive'] : ['Active', 'At-risk', 'Inactive']).map((st) => (
                     <button
                       key={st}
                       onClick={() => setSelectedStatus(selectedStatus === st ? null : st)}
@@ -327,6 +398,7 @@ export default function App() {
                 </div>
               </div>
 
+              {!isLive && (
               <div>
                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Committee</p>
                 <div className="space-y-1 text-sm">
@@ -341,6 +413,7 @@ export default function App() {
                   ))}
                 </div>
               </div>
+              )}
             </div>
 
             <div className="flex-1 p-8 overflow-y-auto bg-slate-50 space-y-6">
@@ -367,19 +440,24 @@ export default function App() {
                           </div>
                         </div>
                         <div className="text-right">
-                          <span className="text-xl font-bold text-blue-600">{member.score}</span>
+                          <span className="text-xl font-bold text-blue-600">{member.score != null ? member.score : '—'}</span>
                           <p className="text-[10px] text-slate-400 uppercase">score</p>
                         </div>
                       </div>
+                      {member.badges && member.badges.length > 0 && (
                       <div className="flex gap-2">
                         {member.badges.map((badge, idx) => (
                           <span key={idx} className="text-xs bg-blue-50 text-blue-600 font-semibold px-2.5 py-1 rounded-lg">{badge}</span>
                         ))}
                       </div>
+                      )}
+
+                      {member.events != null && (
                       <div className="flex items-center justify-between pt-4 border-t border-slate-100 text-xs text-slate-500">
                         <span>{member.events} Events</span>
                         <span>Last active: {member.lastActive}</span>
                       </div>
+                      )}
                     </div>
                   ))
                 ) : (

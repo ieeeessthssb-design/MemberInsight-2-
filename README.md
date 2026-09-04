@@ -5,9 +5,9 @@ Community management platform for an IEEE-style student tech club. The project t
 ## Repository layout
 
 ```
-frontend/                          React + Vite frontend
 src/
   api/                             FastAPI backend (see src/api/README.md)
+  frontend/                        React + Vite frontend
     models/  schemas/  crud/  routes/
     alembic/                       database migrations
     seed.py                        CSV → PostgreSQL seeder
@@ -43,10 +43,12 @@ uvicorn src.api.main:app --reload --port 8000
 ### Frontend
 
 ```bash
-cd frontend
+cd src/frontend
 npm install
 npm run dev
 ```
+
+The Vite dev server proxies `/api/*` requests to `http://localhost:8000` (see `src/frontend/vite.config.js`), so the UI talks to the backend without extra CORS setup. The Members view loads live data from the API and falls back to mock data when the backend is unreachable.
 
 ### Tests
 
