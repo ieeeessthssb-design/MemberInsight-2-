@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import PropTypes from 'prop-types';
 import { 
   LayoutDashboard, 
   Users, 
@@ -20,6 +21,87 @@ import {
 const YEAR_MAP = { '1A': '1st', '2A': '2nd', '3A': '3rd', '4A': '4th', '5A': 'Graduate' };
 
 const mapAnnee = (annee) => YEAR_MAP[annee] || annee;
+
+// ── Phase C: composition charts (mock fallbacks + palette) ────────────────
+const YEAR_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'];
+
+const MOCK_YEAR_DIST = [
+  { label: '1A', count: 24 },
+  { label: '2A', count: 31 },
+  { label: '3A', count: 22 },
+  { label: '4A', count: 18 },
+  { label: '5A', count: 13 },
+];
+
+const MOCK_SPECIALITES = [
+  { label: 'Software Engineering', count: 32 },
+  { label: 'Computer Science', count: 26 },
+  { label: 'Embedded Systems', count: 18 },
+  { label: 'Data Science', count: 14 },
+  { label: 'Electrical Engineering', count: 9 },
+  { label: 'Mechanical Eng.', count: 9 },
+];
+
+const MOCK_TOP_SKILLS = [
+  { skill: 'Python', count: 41 },
+  { skill: 'C++', count: 33 },
+  { skill: 'JavaScript', count: 28 },
+  { skill: 'SQL', count: 22 },
+  { skill: 'Arduino', count: 18 },
+  { skill: 'React', count: 14 },
+  { skill: 'Docker', count: 9 },
+  { skill: 'MATLAB', count: 7 },
+];
+
+CompositionDonut.propTypes = {
+  data: PropTypes.arrayOf(
+    PropTypes.shape({
+      label: PropTypes.string.isRequired,
+      count: PropTypes.number.isRequired,
+    })
+  ).isRequired,
+  colors: PropTypes.arrayOf(PropTypes.string),
+  size: PropTypes.number,
+  stroke: PropTypes.number,
+};
+
+function CompositionDonut({ data, colors = YEAR_COLORS, size = 150, stroke = 22 }) {
+  const total = data.reduce((sum, d) => sum + d.count, 0) || 1;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const cx = size / 2;
+  let offset = 0;
+  return (
+    <div className="relative mx-auto" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={cx} cy={cx} r={r} fill="none" stroke="#f1f5f9" strokeWidth={stroke} />
+        {data.map((d, i) => {
+          const len = (d.count / total) * c;
+          const seg = (
+            <circle
+              key={d.label}
+              cx={cx}
+              cy={cx}
+              r={r}
+              fill="none"
+              stroke={colors[i % colors.length]}
+              strokeWidth={stroke}
+              strokeDasharray={`${Math.max(len - 2, 0.5)} ${c - Math.max(len - 2, 0.5)}`}
+              strokeDashoffset={-offset}
+              transform={`rotate(-90 ${cx} ${cx})`}
+            />
+          );
+          offset += len;
+          return seg;
+        })}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+        <span className="text-xl font-bold text-slate-900">{data.reduce((sum, d) => sum + d.count, 0)}</span>
+        <span className="text-[10px] text-slate-400 uppercase">members</span>
+      </div>
+    </div>
+  );
+}
 
 async function fetchAllPages(url, token, pageSize = 100) {
   const rows = [];
@@ -272,6 +354,18 @@ export default function App() {
   const averagePct = pctInBands(['4-6']);
   const atRiskPct = pctInBands(['0-2', '2-4']);
 
+  // Phase C — composition charts (year / specialty / skills), with mock
+  // fallbacks when the API is offline (the backend always serves the fixed
+  // 1A-5A axis, so a zero-length check is safe for the dynamic groups).
+  const yearData = stats && stats.members_by_year && stats.members_by_year.length
+    ? stats.members_by_year : MOCK_YEAR_DIST;
+  const specialityData = stats && stats.members_by_specialite && stats.members_by_specialite.length
+    ? stats.members_by_specialite : MOCK_SPECIALITES;
+  const topSkillData = stats && stats.top_skills && stats.top_skills.length
+    ? stats.top_skills : MOCK_TOP_SKILLS;
+  const maxSpeciality = Math.max(...specialityData.map((s) => s.count), 1);
+  const maxSkill = Math.max(...topSkillData.map((t) => t.count), 1);
+
   // Member growth polyline over the last 14 months.
   let growthD = null;
   let growthPctLabel = null;
@@ -517,11 +611,78 @@ export default function App() {
                 <div className="space-y-1.5 text-xs">
                   <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span> Excellent (8+)</span> <span className="font-semibold">{excellentPct != null ? excellentPct + '%' : '22%'}</span></div>
                   <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-600"></span> Good (6-8)</span> <span className="font-semibold">{goodPct != null ? goodPct + '%' : '38%'}</span></div>
-                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500"></span> Average (4-6)</span> <span className="font-semibold">{averagePct != null ? averagePct + '%' : '28%'}</span></div>
-                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500"></span> At Risk (&lt;4)</span> <span className="font-semibold">{atRiskPct != null ? atRiskPct + '%' : '12%'}</span></div>
+                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500"></span> Average (4-6)</span> <span className="font-semibold">{averagePct != null ? averagePct + '%' : '28%'}</span></div>                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500"></span> At Risk (&lt;4)</span> <span className="font-semibold">{atRiskPct != null ? atRiskPct + '%' : '12%'}</span></div>
                 </div>
               </div>
             </div>
+
+            {/* Phase C — member composition & skills charts */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+              {/* Members by Year — donut */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">Members by Year</h3>
+                  <p className="text-xs text-slate-400">Academic year composition</p>
+                </div>
+                <CompositionDonut data={yearData} colors={YEAR_COLORS} />
+                <div className="space-y-1.5 text-xs pt-1">
+                  {yearData.map((d, i) => (
+                    <div key={d.label} className="flex justify-between items-center text-slate-600">
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: YEAR_COLORS[i % YEAR_COLORS.length] }}></span>
+                        {mapAnnee(d.label)}
+                      </span>
+                      <span className="font-semibold">{d.count} members</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Members by Specialty — bars */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">Members by Specialty</h3>
+                  <p className="text-xs text-slate-400">Distribution across specialties</p>
+                </div>
+                <div className="space-y-3 pt-2">
+                  {specialityData.slice(0, 6).map((s) => (
+                    <div key={s.label} className="space-y-1">
+                      <div className="flex justify-between text-xs font-semibold text-slate-700">
+                        <span className="truncate pr-2">{s.label}</span>
+                        <span className="text-slate-400">{s.count}</span>
+                      </div>
+                      <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div className="bg-blue-600 h-full rounded-full" style={{ width: `${(s.count / maxSpeciality) * 100}%` }}></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Top Skills — bars */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">Top Skills</h3>
+                  <p className="text-xs text-slate-400">Most claimed skills</p>
+                </div>
+                <div className="space-y-3 pt-2">
+                  {topSkillData.slice(0, 8).map((t) => (
+                    <div key={t.skill} className="space-y-1">
+                      <div className="flex justify-between text-xs font-semibold text-slate-700">
+                        <span className="truncate pr-2">{t.skill}</span>
+                        <span className="text-slate-400">{t.count}</span>
+                      </div>
+                      <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${(t.count / maxSkill) * 100}%` }}></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+            </div>
+
           </div>
 
         ) : currentView === 'members' ? (

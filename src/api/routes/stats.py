@@ -17,14 +17,22 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.dependencies import get_db
-from src.api.models import Member, EngagementScore, EventParticipation
+from src.api.models import (
+    Member,
+    MemberSkill,
+    Skill,
+    EngagementScore,
+    EventParticipation,
+)
 from src.api.schemas.stats import (
     DashboardKpis,
     DashboardStats,
+    GroupCount,
     GrowthPoint,
     Heatmap,
     ScoreBand,
     TopMember,
+    TopSkill,
     TrendPoint,
 )
 
@@ -42,6 +50,11 @@ SCORE_BANDS = [
 ]
 
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+# Canonical academic years (cahier des charges: 1A-5A).
+YEAR_ORDER = ["1A", "2A", "3A", "4A", "5A"]
+
+TOP_SKILLS_LIMIT = 10
 
 
 def _last_n_months(n: int, ref: date | None = None) -> list[str]:
@@ -81,6 +94,8 @@ async def get_dashboard_stats(db: AsyncSession = Depends(get_db)):
                 Member.id,
                 Member.prenom,
                 Member.nom,
+                Member.annee,
+                Member.specialite,
                 Member.date_adhesion,
                 Member.is_active,
             )
@@ -96,6 +111,12 @@ async def get_dashboard_stats(db: AsyncSession = Depends(get_db)):
     ).all()
     participation_rows = (
         await db.execute(select(EventParticipation.member_id, EventParticipation.date))
+    ).all()
+    skill_rows = (
+        await db.execute(
+            select(MemberSkill.member_id, Skill.nom)
+            .join(Skill, MemberSkill.skill_id == Skill.id)
+        )
     ).all()
 
     total_members = len(member_rows)
@@ -163,6 +184,35 @@ async def get_dashboard_stats(db: AsyncSession = Depends(get_db)):
         counts=counts,
     )
 
+    # ── Member composition: by year (1A-5A) and specialty ──
+    year_counts = {year: 0 for year in YEAR_ORDER}
+    specialite_counts: dict[str, int] = {}
+    for m in member_rows:
+        year_counts[m.annee] = year_counts.get(m.annee, 0) + 1
+        specialite_counts[m.specialite] = specialite_counts.get(m.specialite, 0) + 1
+    members_by_year = [
+        GroupCount(label=year, count=year_counts[year]) for year in YEAR_ORDER
+    ]
+    members_by_specialite = [
+        GroupCount(label=label, count=count)
+        for label, count in sorted(
+            specialite_counts.items(),
+            key=lambda pair: (-pair[1], pair[0].lower()),
+        )
+    ]
+
+    # ── Top skills: most claimed skills across members (top 10) ──
+    skill_counts: dict[str, int] = {}
+    for row in skill_rows:
+        skill_counts[row.nom] = skill_counts.get(row.nom, 0) + 1
+    top_skills = [
+        TopSkill(skill=nom, count=count)
+        for nom, count in sorted(
+            skill_counts.items(),
+            key=lambda pair: (-pair[1], pair[0].lower()),
+        )[:TOP_SKILLS_LIMIT]
+    ]
+
     # ── Top members by current engagement score ──
     name_by_id = {m.id: m for m in member_rows}
     ranked = sorted(
@@ -196,4 +246,7 @@ async def get_dashboard_stats(db: AsyncSession = Depends(get_db)):
         score_distribution=score_distribution,
         heatmap=heatmap,
         top_members=top_members,
+        members_by_year=members_by_year,
+        members_by_specialite=members_by_specialite,
+        top_skills=top_skills,
     )

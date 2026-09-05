@@ -14,7 +14,7 @@ function jsonResponse(body, status = 200) {
 
 const OFFICER = { id: 'o1', email: 'admin@mi.local', nom: 'Aziz', role: 'admin' };
 
-function mockBackend({ stats = true, members = [] } = {}) {
+function mockBackend({ stats = true, members = [], dashboardOverrides = {} } = {}) {
   return vi.fn(async (url, opts = {}) => {
     const auth = opts.headers?.Authorization || '';
     if (url.includes('/auth/login')) {
@@ -49,6 +49,10 @@ function mockBackend({ stats = true, members = [] } = {}) {
         score_distribution: [],
         heatmap: { days: [], week_starts: [], counts: [] },
         top_members: [],
+        members_by_year: [],
+        members_by_specialite: [],
+        top_skills: [],
+        ...dashboardOverrides,
       });
     }
     return jsonResponse({ detail: 'not found' }, 404);
@@ -160,9 +164,61 @@ describe('App authentication flow', () => {
     // Authenticated shell renders with the offline indicator.
     expect(await screen.findByText(/api offline/i)).toBeInTheDocument();
 
+    // Mock composition charts are served on the dashboard.
+    expect(screen.getByText('Members by Year')).toBeInTheDocument();
+    expect(screen.getByText('Top Skills')).toBeInTheDocument();
+    expect(screen.getByText('Python')).toBeInTheDocument();
+
     // The mock member list is still available in the Members view.
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Members' }));
     expect(await screen.findByText(/sara mansouri/i)).toBeInTheDocument();
+  });
+});
+
+describe('Dashboard composition charts (Phase C)', () => {
+  it('renders the three charts with live backend data after login', async () => {
+    const fetchMock = mockBackend({
+      dashboardOverrides: {
+        members_by_year: [
+          { label: '1A', count: 5 },
+          { label: '2A', count: 7 },
+        ],
+        members_by_specialite: [{ label: 'AI', count: 4 }],
+        top_skills: [{ skill: 'Python', count: 3 }],
+      },
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    const user = userEvent.setup();
+    await login(user);
+
+    // All three chart headings appear on the (default) dashboard.
+    expect(await screen.findByText('Members by Year')).toBeInTheDocument();
+    expect(screen.getByText('Members by Specialty')).toBeInTheDocument();
+    expect(screen.getByText('Top Skills')).toBeInTheDocument();
+
+    // Live values replace the mock fallbacks.
+    expect(screen.getByText('5 members')).toBeInTheDocument();
+    expect(screen.getByText('7 members')).toBeInTheDocument();
+    expect(screen.getByText('AI')).toBeInTheDocument();
+    expect(screen.getByText('Python')).toBeInTheDocument();
+  });
+
+  it('shows the mock composition data while the API is down', async () => {
+    localStorage.setItem('token', 'tok-123');
+    const fetchMock = mockBackend();
+    fetchMock.mockImplementation(async (url, opts = {}) => {
+      if (url.includes('/stats/dashboard')) return jsonResponse({ detail: 'boom' }, 500);
+      return mockBackend()(url, opts);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    // Dashboard renders with the mock fallback chart values.
+    expect(await screen.findByText('Members by Year')).toBeInTheDocument();
+    expect(screen.getByText('Python')).toBeInTheDocument();
+    expect(screen.getByText('41')).toBeInTheDocument();
   });
 });

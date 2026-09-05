@@ -9,6 +9,9 @@ from datetime import date
 
 import pytest
 
+from src.api.crud import skill_crud
+from src.api.schemas.skill import SkillCreate
+
 BASE = "/api/v1/stats/dashboard"
 
 
@@ -73,6 +76,19 @@ class TestDashboardStatsEmpty:
         assert len(data["monthly_trend"]) == 12
         assert len(data["score_distribution"]) == 5
         assert data["top_members"] == []
+
+        # Phase C composition buckets on an empty DB: the fixed 1A-5A year
+        # axis is still served (zero counts, like member_growth), while the
+        # dynamic groups (specialties, skills) are simply empty.
+        assert data["members_by_year"] == [
+            {"label": "1A", "count": 0},
+            {"label": "2A", "count": 0},
+            {"label": "3A", "count": 0},
+            {"label": "4A", "count": 0},
+            {"label": "5A", "count": 0},
+        ]
+        assert data["members_by_specialite"] == []
+        assert data["top_skills"] == []
 
         heatmap = data["heatmap"]
         assert len(heatmap["days"]) == 7
@@ -152,3 +168,87 @@ class TestDashboardStatsSeeded:
         # Score still counts toward engagement metrics.
         assert data["kpis"]["scored_members"] == 1
         assert data["top_members"][0]["score"] == 8.0
+
+
+class TestDashboardComposition:
+    """Phase C: year / specialty breakdowns and the top-skills ranking."""
+
+    async def test_members_by_year_ordered_1a_to_5a(self, auth_client):
+        await _create_member(auth_client, annee="5A")
+        await _create_member(auth_client, annee="1A")
+        await _create_member(auth_client, annee="3A")
+        await _create_member(auth_client, annee="3A")
+
+        data = (await auth_client.get(BASE)).json()
+        years = data["members_by_year"]
+        assert [y["label"] for y in years] == ["1A", "2A", "3A", "4A", "5A"]
+        counts = {y["label"]: y["count"] for y in years}
+        assert counts == {"1A": 1, "2A": 0, "3A": 2, "4A": 0, "5A": 1}
+
+    async def test_members_by_specialite_count_desc_then_alpha(self, auth_client):
+        await _create_member(auth_client, specialite="Data")
+        await _create_member(auth_client, specialite="AI")
+        await _create_member(auth_client, specialite="AI")
+        await _create_member(auth_client, specialite="Web")
+
+        data = (await auth_client.get(BASE)).json()
+        specialties = data["members_by_specialite"]
+        # Count desc first (AI=2), then alphabetical tiebreak (Data < Web).
+        assert [(s["label"], s["count"]) for s in specialties] == [
+            ("AI", 2),
+            ("Data", 1),
+            ("Web", 1),
+        ]
+
+    async def test_top_skills_ranking(self, auth_client, db_session):
+        m1 = await _create_member(auth_client)
+        m2 = await _create_member(auth_client)
+        m3 = await _create_member(auth_client)
+
+        skills = {}
+        for nom in ("Python", "SQL", "Docker", "Arduino"):
+            skills[nom] = await skill_crud.create(
+                db_session, obj_in=SkillCreate(nom=nom)
+            )
+        # Python: 3 members, SQL: 2, Docker/Arduino: 1 each.
+        for member_id in (m1, m2, m3):
+            await skill_crud.add_member_skill(
+                db_session, member_id=member_id, skill_id=skills["Python"].id
+            )
+        for member_id in (m1, m2):
+            await skill_crud.add_member_skill(
+                db_session, member_id=member_id, skill_id=skills["SQL"].id
+            )
+        await skill_crud.add_member_skill(
+            db_session, member_id=m1, skill_id=skills["Docker"].id
+        )
+        await skill_crud.add_member_skill(
+            db_session, member_id=m3, skill_id=skills["Arduino"].id
+        )
+        await db_session.flush()
+
+        data = (await auth_client.get(BASE)).json()
+        assert [(t["skill"], t["count"]) for t in data["top_skills"]] == [
+            ("Python", 3),
+            ("SQL", 2),
+            ("Arduino", 1),
+            ("Docker", 1),
+        ]
+
+    async def test_top_skills_capped_at_10(self, auth_client, db_session):
+        member_id = await _create_member(auth_client)
+        for i in range(11):
+            skill = await skill_crud.create(
+                db_session, obj_in=SkillCreate(nom=f"Skill{i:02d}")
+            )
+            await skill_crud.add_member_skill(
+                db_session, member_id=member_id, skill_id=skill.id
+            )
+        await db_session.flush()
+
+        data = (await auth_client.get(BASE)).json()
+        # Top-10 cap: Skill00..Skill09 survive, Skill10 is dropped.
+        assert len(data["top_skills"]) == 10
+        assert [t["skill"] for t in data["top_skills"]] == [
+            f"Skill{i:02d}" for i in range(10)
+        ]

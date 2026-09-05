@@ -45,6 +45,20 @@ class Heatmap(BaseModel):
     counts: list[list[int]]  # [day_index][week_index]
 
 
+class GroupCount(BaseModel):
+    """A label (year, specialty...) and the number of members in it."""
+
+    label: str
+    count: int
+
+
+class TopSkill(BaseModel):
+    """A skill and the number of members who claim it."""
+
+    skill: str
+    count: int
+
+
 class TopMember(BaseModel):
     """A member ranked by current engagement score."""
 
@@ -64,3 +78,6 @@ class DashboardStats(BaseModel):
     score_distribution: list[ScoreBand]
     heatmap: Heatmap  # last 12 weeks
     top_members: list[TopMember]
+    members_by_year: list[GroupCount]  # ordered 1A..5A
+    members_by_specialite: list[GroupCount]  # count desc, then alphabetical
+    top_skills: list[TopSkill]  # top 10, count desc, then alphabetical
