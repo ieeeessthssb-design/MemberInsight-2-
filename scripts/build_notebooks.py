@@ -23,13 +23,21 @@ KERNEL = {
 LANGUAGE_INFO = {"name": "python", "version": "3.12"}
 
 BOILERPLATE = (
+    "import sys\n"
     "from pathlib import Path\n"
     "\n"
     "# Resolve the repository root so the notebooks run no matter where\n"
     "# the Jupyter server was started (project root or notebooks/).\n"
     "ROOT = Path.cwd()\n"
-    "if not (ROOT / 'src').exists() and (ROOT.parent / 'src').exists():\n"
+    "while ROOT != ROOT.parent and not (ROOT / 'src').exists():\n"
     "    ROOT = ROOT.parent\n"
+    "assert (ROOT / 'src').exists(), (\n"
+    "    f'Project root with src/ not found above {Path.cwd()}'\n"
+    ")\n"
+    "# A Jupyter kernel cwd is the notebook's folder, so the repo root must\n"
+    "# be on sys.path for `import src...` to work.\n"
+    "if str(ROOT) not in sys.path:\n"
+    "    sys.path.insert(0, str(ROOT))\n"
     "DATA_DIR = ROOT / 'src' / 'datascience_partie' / 'fake_data'\n"
     "print('Project root :', ROOT)\n"
     "print('Data dir     :', DATA_DIR)\n"
