@@ -16,6 +16,14 @@ class Settings(BaseSettings):
     # CORS
     CORS_ORIGINS: list[str] = ["*"]
 
+    # Auth (JWT) — override in .env for any real deployment
+    SECRET_KEY: str = "dev-secret-change-me-0123456789abcdef0123456789abcdef"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
+
+    # Initial officer seeded by `python -m src.api.seed`
+    OFFICER_EMAIL: str = "admin@memberinsight.local"
+    OFFICER_PASSWORD: str = "admin1234"
+
     model_config = {
         "env_file": ".env",
         "env_file_encoding": "utf-8",

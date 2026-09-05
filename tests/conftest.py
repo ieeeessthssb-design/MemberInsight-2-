@@ -17,7 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from src.api.config import get_settings
 from src.api.main import app
 from src.api.dependencies import get_db
-from src.api.models import Member, Skill, Event
+from src.api.models import Member, Skill, Event, Officer
+from src.api.security import create_access_token, hash_password
 
 settings = get_settings()
 
@@ -71,6 +72,77 @@ async def client(db_session: AsyncSession):
     app.dependency_overrides[get_db] = override_get_db
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        yield ac
+    app.dependency_overrides.clear()
+
+
+# ── Auth fixtures (JWT + RBAC) ──
+
+TEST_OFFICER_PASSWORD = "test-password-123"
+
+
+@pytest_asyncio.fixture(scope="function")
+async def officer(db_session: AsyncSession) -> Officer:
+    """A regular (non-admin) officer for RBAC tests."""
+    officer = Officer(
+        email=f"officer.{uuid.uuid4().hex[:8]}@test.com",
+        password_hash=hash_password(TEST_OFFICER_PASSWORD),
+        nom="Test Officer",
+        role="officer",
+    )
+    db_session.add(officer)
+    await db_session.flush()
+    return officer
+
+
+@pytest_asyncio.fixture(scope="function")
+async def admin_officer(db_session: AsyncSession) -> Officer:
+    """An admin officer (can manage officers)."""
+    officer = Officer(
+        email=f"admin.{uuid.uuid4().hex[:8]}@test.com",
+        password_hash=hash_password(TEST_OFFICER_PASSWORD),
+        nom="Test Admin",
+        role="admin",
+    )
+    db_session.add(officer)
+    await db_session.flush()
+    return officer
+
+
+@pytest_asyncio.fixture(scope="function")
+async def auth_client(db_session: AsyncSession, officer: Officer):
+    """HTTP client authenticated as a regular officer (real JWT path)."""
+    token = create_access_token(str(officer.id))
+
+    async def override_get_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    transport = ASGITransport(app=app)
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://test",
+        headers={"Authorization": f"Bearer {token}"},
+    ) as ac:
+        yield ac
+    app.dependency_overrides.clear()
+
+
+@pytest_asyncio.fixture(scope="function")
+async def admin_client(db_session: AsyncSession, admin_officer: Officer):
+    """HTTP client authenticated as an admin officer (real JWT path)."""
+    token = create_access_token(str(admin_officer.id))
+
+    async def override_get_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    transport = ASGITransport(app=app)
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://test",
+        headers={"Authorization": f"Bearer {token}"},
+    ) as ac:
         yield ac
     app.dependency_overrides.clear()
 

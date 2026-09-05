@@ -8,13 +8,16 @@ import uuid
 from pathlib import Path
 
 import pandas as pd
-from sqlalchemy import text
+from sqlalchemy import select, text
 
+from src.api.config import get_settings
 from src.api.database import engine, async_session_factory
 from src.api.models import (
     Member, Skill, MemberSkill, Certification,
     Event, EventParticipation, TravelGrantApplication, EngagementScore,
+    Officer,
 )
+from src.api.security import hash_password
 
 DATA_DIR = Path(__file__).parent.parent / "datascience_partie" / "fake_data"
 
@@ -169,6 +172,27 @@ async def seed():
             session.add(score)
         await session.commit()
     print("  [OK] Engagement Scores seeded")
+
+    # Initial admin officer (JWT auth).
+    settings = get_settings()
+    async with async_session_factory() as session:
+        existing = (
+            await session.execute(
+                select(Officer).where(Officer.email == settings.OFFICER_EMAIL)
+            )
+        ).scalar_one_or_none()
+        if existing is None:
+            officer = Officer(
+                email=settings.OFFICER_EMAIL,
+                password_hash=hash_password(settings.OFFICER_PASSWORD),
+                nom="Admin",
+                role="admin",
+            )
+            session.add(officer)
+            await session.commit()
+            print(f"  [OK] Admin officer seeded ({settings.OFFICER_EMAIL})")
+        else:
+            print(f"  [--] Admin officer already exists ({settings.OFFICER_EMAIL})")
 
     print("\n[DONE] Database seeded successfully!")
 

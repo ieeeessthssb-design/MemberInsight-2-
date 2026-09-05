@@ -13,18 +13,20 @@ import {
   Activity,
   AlertTriangle,
   Clock,
-  Award
+  Award,
+  LogOut
 } from 'lucide-react';
 
 const YEAR_MAP = { '1A': '1st', '2A': '2nd', '3A': '3rd', '4A': '4th', '5A': 'Graduate' };
 
 const mapAnnee = (annee) => YEAR_MAP[annee] || annee;
 
-async function fetchAllPages(url, pageSize = 100) {
+async function fetchAllPages(url, token, pageSize = 100) {
   const rows = [];
   let skip = 0;
   for (;;) {
-    const res = await fetch(`${url}?skip=${skip}&limit=${pageSize}`);
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const res = await fetch(`${url}?skip=${skip}&limit=${pageSize}`, { headers });
     if (!res.ok) throw new Error(`API error ${res.status}`);
     const batch = await res.json();
     rows.push(...batch);
@@ -66,15 +68,68 @@ export default function App() {
   const [isLive, setIsLive] = useState(false);
   const [apiStatus, setApiStatus] = useState('connecting'); // connecting | live | offline
 
+  // ── Officer authentication (JWT) ────────────────────────────
+  const [token, setToken] = useState(() => localStorage.getItem('token'));
+  const [officer, setOfficer] = useState(null);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  const authHeaders = (t) => (t ? { Authorization: `Bearer ${t}` } : {});
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    setLoggingIn(true);
+    setLoginError(null);
+    try {
+      const res = await fetch('/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || 'Login failed');
+      localStorage.setItem('token', data.access_token);
+      setToken(data.access_token);
+    } catch (err) {
+      setLoginError(err.message);
+    } finally {
+      setLoggingIn(false);
+    }
+  }
+
+  function handleLogout() {
+    localStorage.removeItem('token');
+    setToken(null);
+    setOfficer(null);
+    setMembers(MOCK_MEMBERS);
+    setStats(null);
+    setIsLive(false);
+    setApiStatus('offline');
+  }
+
   useEffect(() => {
     let cancelled = false;
 
+    if (!token) return undefined;
+
     async function loadBackendData() {
       try {
+        const meRes = await fetch('/api/v1/auth/me', { headers: authHeaders(token) });
+        if (meRes.status === 401) {
+          // Expired / invalid token -> back to the login screen.
+          localStorage.removeItem('token');
+          if (!cancelled) setToken(null);
+          return;
+        }
+        if (!meRes.ok) throw new Error(`API error ${meRes.status}`);
+        const me = await meRes.json();
+
         const [memberRows, scoreRows, statsData] = await Promise.all([
-          fetchAllPages('/api/v1/members/'),
-          fetchAllPages('/api/v1/engagement-scores/'),
-          fetch('/api/v1/stats/dashboard').then((r) => {
+          fetchAllPages('/api/v1/members/', token),
+          fetchAllPages('/api/v1/engagement-scores/', token),
+          fetch('/api/v1/stats/dashboard', { headers: authHeaders(token) }).then((r) => {
             if (!r.ok) throw new Error(`API error ${r.status}`);
             return r.json();
           }),
@@ -99,19 +154,21 @@ export default function App() {
         }));
 
         if (!cancelled) {
+          setOfficer(me);
           setMembers(live);
           setStats(statsData);
           setIsLive(true);
           setApiStatus('live');
         }
       } catch {
+        // Backend unreachable: keep the token, show mock data.
         if (!cancelled) setApiStatus('offline');
       }
     }
 
     loadBackendData();
     return () => { cancelled = true; };
-  }, []);
+  }, [token]);
 
   // بيانات الـ Monthly Activity Trend لصفحة الـ Engagement
   const monthlyActivityData = [
@@ -128,6 +185,62 @@ export default function App() {
   ];
 
   // تصفية الأعضاء (فلتر واحد لكل نوع)
+  // ── Officer login screen (no valid token yet) ──────────────
+  if (!token) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold">MI</div>
+            <div>
+              <h1 className="font-bold text-slate-900">MemberInsight</h1>
+              <p className="text-xs text-slate-400">IEEE ESSTHS · Officers only</p>
+            </div>
+          </div>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label htmlFor="login-email" className="text-xs font-semibold text-slate-600 block mb-1.5">Email</label>
+              <input
+                id="login-email"
+                type="email"
+                required
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="officer@ieee.org"
+                className="w-full bg-slate-100 px-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              />
+            </div>
+            <div>
+              <label htmlFor="login-password" className="text-xs font-semibold text-slate-600 block mb-1.5">Password</label>
+              <input
+                id="login-password"
+                type="password"
+                required
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full bg-slate-100 px-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              />
+            </div>
+            {loginError && (
+              <p className="text-xs font-medium text-red-600 bg-red-50 rounded-lg px-3 py-2">{loginError}</p>
+            )}
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors"
+            >
+              {loggingIn ? 'Signing in…' : 'Sign in'}
+            </button>
+          </form>
+          <p className="text-[11px] text-slate-400 mt-6 text-center">
+            Access is reserved for IEEE ESSTHS officers.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const filteredMembers = members.filter(member => {
     const matchYear = selectedYear ? member.year === selectedYear : true;
     const matchStatus = selectedStatus ? member.status.toLowerCase() === selectedStatus.toLowerCase() : true;
@@ -154,10 +267,10 @@ export default function App() {
     const sum = labels.reduce((acc, l) => acc + (dist[l] || 0), 0);
     return Math.round((sum / scored) * 100);
   };
-  const excellentPct = pctInBands(['80-100']);
-  const goodPct = pctInBands(['60-80']);
-  const averagePct = pctInBands(['40-60']);
-  const atRiskPct = pctInBands(['0-20', '20-40']);
+  const excellentPct = pctInBands(['8-10']);
+  const goodPct = pctInBands(['6-8']);
+  const averagePct = pctInBands(['4-6']);
+  const atRiskPct = pctInBands(['0-2', '2-4']);
 
   // Member growth polyline over the last 14 months.
   let growthD = null;
@@ -234,10 +347,14 @@ export default function App() {
 
         <div className="p-4 border-t border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-sm">OA</div>
+            <div className="w-9 h-9 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-sm">
+              {officer ? officer.nom.charAt(0) : 'O'}
+            </div>
             <div>
-              <p className="text-sm font-bold text-slate-900 leading-tight">Omar Aziz</p>
-              <p className="text-xs text-slate-400">IEEE Officer</p>
+              <p className="text-sm font-bold text-slate-900 leading-tight max-w-[140px] truncate">
+                {officer ? officer.nom : 'Officer'}
+              </p>
+              <p className="text-xs text-slate-400">IEEE {officer && officer.role === 'admin' ? 'Admin' : 'Officer'}</p>
             </div>
           </div>
         </div>
@@ -304,8 +421,19 @@ export default function App() {
             )}
 
             <div className="flex items-center gap-2 border-l pl-4 border-slate-200">
-              <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-xs">OA</div>
-              <span className="text-sm font-semibold text-slate-700">Omar Aziz</span>
+              <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-xs">
+                {officer ? officer.nom.charAt(0) : 'O'}
+              </div>
+              <span className="text-sm font-semibold text-slate-700 max-w-[140px] truncate">
+                {officer ? officer.nom : 'Officer'}
+              </span>
+              <button
+                onClick={handleLogout}
+                title="Sign out"
+                className="ml-1 p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+              >
+                <LogOut size={16} />
+              </button>
             </div>
           </div>
         </header>
@@ -387,10 +515,10 @@ export default function App() {
                   </div>
                 </div>
                 <div className="space-y-1.5 text-xs">
-                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span> Excellent (80+)</span> <span className="font-semibold">{excellentPct != null ? excellentPct + '%' : '22%'}</span></div>
-                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-600"></span> Good (60-80)</span> <span className="font-semibold">{goodPct != null ? goodPct + '%' : '38%'}</span></div>
-                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500"></span> Average (40-60)</span> <span className="font-semibold">{averagePct != null ? averagePct + '%' : '28%'}</span></div>
-                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500"></span> At Risk (&lt;40)</span> <span className="font-semibold">{atRiskPct != null ? atRiskPct + '%' : '12%'}</span></div>
+                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500"></span> Excellent (8+)</span> <span className="font-semibold">{excellentPct != null ? excellentPct + '%' : '22%'}</span></div>
+                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-600"></span> Good (6-8)</span> <span className="font-semibold">{goodPct != null ? goodPct + '%' : '38%'}</span></div>
+                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500"></span> Average (4-6)</span> <span className="font-semibold">{averagePct != null ? averagePct + '%' : '28%'}</span></div>
+                  <div className="flex justify-between items-center text-slate-600"><span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500"></span> At Risk (&lt;4)</span> <span className="font-semibold">{atRiskPct != null ? atRiskPct + '%' : '12%'}</span></div>
                 </div>
               </div>
             </div>

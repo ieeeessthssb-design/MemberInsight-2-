@@ -16,8 +16,8 @@ def _today() -> str:
     return date.today().isoformat()
 
 
-async def _create_member(client, **overrides) -> str:
-    resp = await client.post(
+async def _create_member(auth_client, **overrides) -> str:
+    resp = await auth_client.post(
         "/api/v1/members/",
         json={
             "nom": "Stats",
@@ -34,21 +34,21 @@ async def _create_member(client, **overrides) -> str:
     return resp.json()["id"]
 
 
-async def _score_member(client, member_id: str, score: float) -> None:
-    resp = await client.post(
+async def _score_member(auth_client, member_id: str, score: float) -> None:
+    resp = await auth_client.post(
         f"/api/v1/engagement-scores/members/{member_id}",
         json={"score": score, "date_calcul": _today()},
     )
     assert resp.status_code == 201, resp.text
 
 
-async def _participate(client, member_id: str) -> None:
-    ev_resp = await client.post(
+async def _participate(auth_client, member_id: str) -> None:
+    ev_resp = await auth_client.post(
         "/api/v1/events/",
         json={"titre": "Stats event", "date": _today(), "type": "Workshop"},
     )
     assert ev_resp.status_code == 201, ev_resp.text
-    part_resp = await client.post(
+    part_resp = await auth_client.post(
         f"/api/v1/participations/members/{member_id}",
         json={"event_id": ev_resp.json()["id"], "role": "Attendee", "date": _today()},
     )
@@ -56,8 +56,8 @@ async def _participate(client, member_id: str) -> None:
 
 
 class TestDashboardStatsEmpty:
-    async def test_empty_database(self, client):
-        resp = await client.get(BASE)
+    async def test_empty_database(self, auth_client):
+        resp = await auth_client.get(BASE)
         assert resp.status_code == 200
         data = resp.json()
 
@@ -81,40 +81,40 @@ class TestDashboardStatsEmpty:
 
 
 class TestDashboardStatsSeeded:
-    async def test_kpis_and_rankings(self, client):
-        high = await _create_member(client, prenom="Alice")
-        low = await _create_member(client, prenom="Bob")
-        await _score_member(client, high, 90.0)
-        await _score_member(client, low, 30.0)
+    async def test_kpis_and_rankings(self, auth_client):
+        high = await _create_member(auth_client, prenom="Alice")
+        low = await _create_member(auth_client, prenom="Bob")
+        await _score_member(auth_client, high, 9.0)
+        await _score_member(auth_client, low, 3.0)
 
-        data = (await client.get(BASE)).json()
+        data = (await auth_client.get(BASE)).json()
         kpis = data["kpis"]
 
         assert kpis["total_members"] == 2
         assert kpis["active_members"] == 2
         assert kpis["inactive_members"] == 0
         assert kpis["scored_members"] == 2
-        assert kpis["avg_engagement"] == 60.0
+        assert kpis["avg_engagement"] == 6.0
         assert kpis["at_risk_members"] == 1
 
-        # Distribution: 90.0 lands in "80-100", 30.0 lands in "20-40".
+        # Distribution: 9.0 lands in "8-10", 3.0 lands in "2-4".
         dist = {band["label"]: band["count"] for band in data["score_distribution"]}
-        assert dist["80-100"] == 1
-        assert dist["20-40"] == 1
+        assert dist["8-10"] == 1
+        assert dist["2-4"] == 1
         assert sum(dist.values()) == 2
 
         assert data["top_members"][0]["rank"] == 1
-        assert data["top_members"][0]["score"] == 90.0
+        assert data["top_members"][0]["score"] == 9.0
         assert data["top_members"][0]["prenom"] == "Alice"
         assert len(data["top_members"]) == 2
 
-    async def test_growth_trend_and_heatmap(self, client):
-        member_id = await _create_member(client)
-        await _score_member(client, member_id, 7.5)
-        await _participate(client, member_id)
-        await _participate(client, member_id)
+    async def test_growth_trend_and_heatmap(self, auth_client):
+        member_id = await _create_member(auth_client)
+        await _score_member(auth_client, member_id, 7.5)
+        await _participate(auth_client, member_id)
+        await _participate(auth_client, member_id)
 
-        data = (await client.get(BASE)).json()
+        data = (await auth_client.get(BASE)).json()
         current_month = date.today().strftime("%Y-%m")
 
         # Member joined today -> current month bucket holds it.
@@ -131,24 +131,24 @@ class TestDashboardStatsSeeded:
         total = sum(sum(row) for row in heatmap["counts"])
         assert total == 2
 
-    async def test_members_without_scores_are_excluded(self, client):
-        await _create_member(client)
-        await _create_member(client)
+    async def test_members_without_scores_are_excluded(self, auth_client):
+        await _create_member(auth_client)
+        await _create_member(auth_client)
 
-        data = (await client.get(BASE)).json()
+        data = (await auth_client.get(BASE)).json()
         assert data["kpis"]["total_members"] == 2
         assert data["kpis"]["scored_members"] == 0
         assert data["kpis"]["avg_engagement"] is None
         assert data["kpis"]["at_risk_members"] == 0
         assert data["top_members"] == []
 
-    async def test_inactive_members_counted_separately(self, client):
-        member_id = await _create_member(client, is_active=False)
-        await _score_member(client, member_id, 80.0)
+    async def test_inactive_members_counted_separately(self, auth_client):
+        member_id = await _create_member(auth_client, is_active=False)
+        await _score_member(auth_client, member_id, 8.0)
 
-        data = (await client.get(BASE)).json()
+        data = (await auth_client.get(BASE)).json()
         assert data["kpis"]["active_members"] == 0
         assert data["kpis"]["inactive_members"] == 1
         # Score still counts toward engagement metrics.
         assert data["kpis"]["scored_members"] == 1
-        assert data["top_members"][0]["score"] == 80.0
+        assert data["top_members"][0]["score"] == 8.0

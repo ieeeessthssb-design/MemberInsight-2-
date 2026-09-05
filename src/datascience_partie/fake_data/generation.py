@@ -2,8 +2,11 @@ from faker import Faker
 import pandas as pd
 import random
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, time
 
+# Deterministic seeds -> reproducible datasets (see scoring/notebooks).
+random.seed(42)
+Faker.seed(42)
 fake = Faker()
 
 # -----------------------------
@@ -93,6 +96,8 @@ members = []
 
 member_ids = []
 
+today = datetime.today().date()
+
 for _ in range(NB_MEMBERS):
     member_id = str(uuid.uuid4())
     member_ids.append(member_id)
@@ -116,20 +121,26 @@ members_df = pd.DataFrame(members)
 # -----------------------------
 # Certifications
 # -----------------------------
+# A certification can only be obtained after the member joined the branch,
+# so date_obtention is drawn between date_adhesion and today.
 certifications = []
 
 cert_id = 1
 
-for member in member_ids:
+for member in members:
+
+    adhesion = member["date_adhesion"]
+    if isinstance(adhesion, str):
+        adhesion = datetime.strptime(adhesion, "%Y-%m-%d").date()
 
     for _ in range(random.randint(0, 5)):
         certifications.append({
             "id": cert_id,
-            "member_id": member,
+            "member_id": member["id"],
             "nom": random.choice(skill_names) + " Certification",
             "date_obtention": fake.date_between(
-                start_date="-3y",
-                end_date="today"
+                start_date=adhesion,
+                end_date=today
             ),
             "validee": random.choice([True, True, False])
         })
@@ -159,6 +170,19 @@ events_df = pd.DataFrame(events)
 # -----------------------------
 # EventParticipation
 # -----------------------------
+# A participation happens on the day of the event itself: participation.date
+# is set to the referenced event's date (midday), so dates stay consistent.
+def _to_date(value):
+    if isinstance(value, str):
+        return datetime.strptime(value, "%Y-%m-%d").date()
+    return value
+
+
+event_date_by_id = {
+    row["id"]: _to_date(row["date"])
+    for _, row in events_df.iterrows()
+}
+
 participations = []
 
 for member in member_ids:
@@ -169,14 +193,13 @@ for member in member_ids:
 
     for event in event_ids:
 
+        event_date = event_date_by_id[event]
+
         participations.append({
             "member_id": member,
             "event_id": event,
             "role": random.choice(EVENT_ROLES),
-            "date": fake.date_time_between(
-                start_date="-1y",
-                end_date="now"
-            )
+            "date": datetime.combine(event_date, time(12, 0))
         })
 
 participations_df = pd.DataFrame(participations)
@@ -197,7 +220,7 @@ for member in member_ids:
             "member_id": member,
             "date_soumission": fake.date_between(
                 start_date="-2y",
-                end_date="today"
+                end_date=today
             ),
             "statut": random.choice(APPLICATION_STATUS)
         })
@@ -206,28 +229,9 @@ for member in member_ids:
 
 applications_df = pd.DataFrame(applications)
 
-# -----------------------------
-# Engagement Score
-# -----------------------------
-scores = []
-
-for member in member_ids:
-
-    scores.append({
-        "member_id": member,
-        "score": round(random.uniform(0, 100), 2),
-        "date_calcul": fake.date_time_between(
-            start_date="-30d",
-            end_date="now"
-        ),
-        "details": {
-            "events": random.randint(0, 15),
-            "certifications": random.randint(0, 6),
-            "applications": random.randint(0, 3)
-        }
-    })
-
-scores_df = pd.DataFrame(scores)
+# NOTE: engagement_scores.csv is NOT generated here anymore.
+# Scores are computed from the raw data by the scoring pipeline
+# (src/datascience_partie/scoring.py) per the official bareme (0-10).
 
 # -----------------------------
 # Member-Skill (Many-to-Many)
@@ -266,6 +270,5 @@ participations_df.to_csv("event_participation.csv", index=False)
 
 applications_df.to_csv("travel_grant_applications.csv", index=False)
 
-scores_df.to_csv("engagement_scores.csv", index=False)
-
-print("Tous les fichiers CSV ont été générés avec succès.")
+print("Tous les fichiers CSV ont ete generes avec succes.")
+print("Run `python -m src.datascience_partie.scoring` to compute engagement scores.")

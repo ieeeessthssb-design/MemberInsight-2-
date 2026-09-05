@@ -1,15 +1,14 @@
 """Dashboard aggregation endpoints.
 
 Data notes:
-- ``engagement_scores`` keeps one row per member (member_id is the primary
-  key), so there is no historical score series. Score-based metrics
-  (KPIs, distribution, leaderboard) therefore use the current score of
-  each member.
+- ``engagement_scores`` may hold several rows per member (score history):
+  the latest calculation per member (max ``date_calcul``) is used for
+  score-based metrics (KPIs, distribution, leaderboard).
 - Monthly activity and the participation heatmap are derived from
-  ``event_participation.date`` rows, which do carry a history.
-- Engagement scores are on a 0-100 scale (see the generated datasets and
-  the engagement routes' tests, e.g. ``score=85.5``).
-- "At risk" is defined as a member whose current engagement score is < 40.0.
+  ``event_participation.date`` rows.
+- Engagement scores are on the official 0-10 scale (cahier des charges,
+  barème implemented in ``src/datascience_partie/scoring.py``).
+- "At risk" is defined as a member whose current engagement score is < 4.0.
 """
 from datetime import date, timedelta
 
@@ -31,15 +30,15 @@ from src.api.schemas.stats import (
 
 router = APIRouter()
 
-AT_RISK_THRESHOLD = 40.0
+AT_RISK_THRESHOLD = 4.0
 
-# Score bands over the 0-100 engagement scale: [low, high).
+# Score bands over the 0-10 engagement scale: [low, high).
 SCORE_BANDS = [
-    ("0-20", 0.0, 20.0),
-    ("20-40", 20.0, 40.0),
-    ("40-60", 40.0, 60.0),
-    ("60-80", 60.0, 80.0),
-    ("80-100", 80.0, float("inf")),
+    ("0-2", 0.0, 2.0),
+    ("2-4", 2.0, 4.0),
+    ("4-6", 4.0, 6.0),
+    ("6-8", 6.0, 8.0),
+    ("8-10", 8.0, float("inf")),
 ]
 
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -87,8 +86,13 @@ async def get_dashboard_stats(db: AsyncSession = Depends(get_db)):
             )
         )
     ).all()
+    # Latest score per member: order ascending so the dict comprehension
+    # below keeps the most recent calculation (score history is allowed).
     score_rows = (
-        await db.execute(select(EngagementScore.member_id, EngagementScore.score))
+        await db.execute(
+            select(EngagementScore.member_id, EngagementScore.score)
+            .order_by(EngagementScore.date_calcul.asc())
+        )
     ).all()
     participation_rows = (
         await db.execute(select(EventParticipation.member_id, EventParticipation.date))
@@ -134,7 +138,7 @@ async def get_dashboard_stats(db: AsyncSession = Depends(get_db)):
         for key in sorted(trend)
     ]
 
-    # ── Score distribution over the 0-100 scale bands ──
+    # ── Score distribution over the 0-10 scale bands ──
     band_counts = {label: 0 for label, _, _ in SCORE_BANDS}
     for score in score_by_member.values():
         band_counts[_band_for(score)] += 1

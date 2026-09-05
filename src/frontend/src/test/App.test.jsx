@@ -1,0 +1,168 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import App from '../App';
+
+// ── fetch mock helpers ──────────────────────────────────────────────────────
+function jsonResponse(body, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  };
+}
+
+const OFFICER = { id: 'o1', email: 'admin@mi.local', nom: 'Aziz', role: 'admin' };
+
+function mockBackend({ stats = true, members = [] } = {}) {
+  return vi.fn(async (url, opts = {}) => {
+    const auth = opts.headers?.Authorization || '';
+    if (url.includes('/auth/login')) {
+      const body = JSON.parse(opts.body || '{}');
+      if (body.email === 'admin@mi.local' && body.password === 'secret-123') {
+        return jsonResponse({ access_token: 'tok-123', token_type: 'bearer' });
+      }
+      return jsonResponse({ detail: 'Invalid email or password' }, 401);
+    }
+    if (url.includes('/auth/me')) {
+      if (auth === 'Bearer tok-123') return jsonResponse(OFFICER);
+      return jsonResponse({ detail: 'Invalid or expired token' }, 401);
+    }
+    if (auth !== 'Bearer tok-123') {
+      return jsonResponse({ detail: 'Not authenticated' }, 401);
+    }
+    if (url.includes('/members')) return jsonResponse(members);
+    if (url.includes('/engagement-scores')) return jsonResponse([]);
+    if (url.includes('/stats/dashboard')) {
+      if (!stats) return jsonResponse({ detail: 'x' }, 500);
+      return jsonResponse({
+        kpis: {
+          total_members: members.length,
+          active_members: members.length,
+          inactive_members: 0,
+          scored_members: 0,
+          avg_engagement: null,
+          at_risk_members: 0,
+        },
+        member_growth: [],
+        monthly_trend: [],
+        score_distribution: [],
+        heatmap: { days: [], week_starts: [], counts: [] },
+        top_members: [],
+      });
+    }
+    return jsonResponse({ detail: 'not found' }, 404);
+  });
+}
+
+async function login(user) {
+  await user.type(screen.getByLabelText(/email/i), 'admin@mi.local');
+  await user.type(screen.getByLabelText(/password/i), 'secret-123');
+  await user.click(screen.getByRole('button', { name: /sign in/i }));
+}
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+describe('App authentication flow', () => {
+  it('shows the login screen when there is no token', async () => {
+    const fetchMock = mockBackend();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
+    expect(screen.getByText(/officers only/i)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('shows an error and stays on the login screen on bad credentials', async () => {
+    const fetchMock = mockBackend();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/email/i), 'admin@mi.local');
+    await user.type(screen.getByLabelText(/password/i), 'wrong-password');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(await screen.findByText(/invalid email or password/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+  });
+
+  it('loads live data after a successful login', async () => {
+    const fetchMock = mockBackend({
+      members: [
+        {
+          id: 'm1',
+          prenom: 'Sara',
+          nom: 'Mansouri',
+          specialite: 'AI',
+          annee: '2A',
+          is_active: true,
+        },
+      ],
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    const user = userEvent.setup();
+    await login(user);
+
+    // Authenticated shell + live data loaded.
+    expect(await screen.findByText(/api live/i)).toBeInTheDocument();
+    expect(localStorage.getItem('token')).toBe('tok-123');
+
+    // Member data is visible in the Members view.
+    await user.click(screen.getByRole('button', { name: 'Members' }));
+    expect(await screen.findByText(/sara mansouri/i)).toBeInTheDocument();
+    // Login + me + 3 data calls
+    expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('restores the session from a stored token and auto-logs-out on 401', async () => {
+    localStorage.setItem('token', 'tok-123');
+    const fetchMock = mockBackend();
+    // Force /auth/me to reject the token.
+    fetchMock.mockImplementation(async (url, opts = {}) => {
+      if (url.includes('/auth/me')) return jsonResponse({ detail: 'expired' }, 401);
+      return mockBackend()(url, opts);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
+    expect(localStorage.getItem('token')).toBe(null);
+  });
+
+  it('logs out and returns to the login screen', async () => {
+    localStorage.setItem('token', 'tok-123');
+    vi.stubGlobal('fetch', mockBackend());
+    render(<App />);
+
+    // Wait for the authenticated shell (sidebar Dashboard item).
+    expect(await screen.findByRole('button', { name: /dashboard/i })).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByTitle(/sign out/i));
+
+    expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
+    expect(localStorage.getItem('token')).toBe(null);
+  });
+
+  it('falls back to mock data when the API is offline', async () => {
+    localStorage.setItem('token', 'tok-123');
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new TypeError('Network error');
+    }));
+    render(<App />);
+
+    // Authenticated shell renders with the offline indicator.
+    expect(await screen.findByText(/api offline/i)).toBeInTheDocument();
+
+    // The mock member list is still available in the Members view.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Members' }));
+    expect(await screen.findByText(/sara mansouri/i)).toBeInTheDocument();
+  });
+});

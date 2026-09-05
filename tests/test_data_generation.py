@@ -19,17 +19,33 @@ SCORES_CSV = SCRIPT_DIR / "engagement_scores.csv"
 
 @pytest.fixture(scope="module", autouse=True)
 def run_generator_script():
-    """Runs the developer's data generation script inside its directory."""
+    """Runs the data generation script, then the scoring pipeline.
+
+    generation.py writes the raw CSVs (no scores anymore); scoring.py
+    computes engagement_scores.csv from them per the official barème.
+    """
     script_path = SCRIPT_DIR / "generation.py"
 
     result = subprocess.run(
         [sys.executable, str(script_path)],
         capture_output=True,
         text=True,
-        cwd=str(SCRIPT_DIR), 
+        cwd=str(SCRIPT_DIR),
     )
 
     assert result.returncode == 0, f"Script execution failed:\n{result.stderr}"
+
+    scoring_path = (BASE_DIR / "../src/datascience_partie/scoring.py").resolve()
+    scoring_result = subprocess.run(
+        [sys.executable, str(scoring_path)],
+        capture_output=True,
+        text=True,
+        cwd=str(SCRIPT_DIR),
+    )
+
+    assert scoring_result.returncode == 0, (
+        f"Scoring script execution failed:\n{scoring_result.stderr}"
+    )
 
 
 # -----------------------------

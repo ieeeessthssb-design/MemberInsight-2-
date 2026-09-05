@@ -98,6 +98,20 @@ Open **http://localhost:8000/docs** for interactive Swagger UI.
 
 ### Participations
 
+### Auth (JWT — ADR-0003)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/v1/auth/register` | Create an officer (**admin only**); body: `email`, `password` (≥8), `nom`, optional `role` (`officer`/`admin`) |
+| `POST` | `/api/v1/auth/login` | Exchange email/password for a JWT (`{access_token, token_type}`) |
+| `GET` | `/api/v1/auth/me` | Profile of the authenticated officer |
+
+All member-data routes (`/members*`, `/skills*`, `/certifications*`, `/events*`, `/participations*`, `/travel-grants*`, `/engagement-scores*`, `/stats*`) require an `Authorization: Bearer <token>` header; `401` without a valid token. `/health` and `/auth/*` are public.
+
+`python -m src.api.seed` creates the initial **admin** officer (`OFFICER_EMAIL` / `OFFICER_PASSWORD` env vars, dev defaults `admin@memberinsight.local` / `admin1234`). Change `SECRET_KEY` in `.env` for any real deployment.
+
+### Participations
+
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/api/v1/participations/` | List all participations |
@@ -122,14 +136,15 @@ Open **http://localhost:8000/docs** for interactive Swagger UI.
 | `POST` | `/api/v1/engagement-scores/members/{id}` | Create engagement score |
 | `GET` | `/api/v1/engagement-scores/members/{id}` | Get member's latest score |
 | `PUT` | `/api/v1/engagement-scores/members/{id}` | Update member's score |
+| `POST` | `/api/v1/engagement-scores/recalculate[/{id}]` | Recompute scores from raw data per the barème (all members or one); appends history |
 
 ### Dashboard / Stats
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/v1/stats/dashboard` | Aggregated data for the dashboard: KPIs (totals, active/inactive, average engagement, at-risk count), member growth over 14 months, monthly activity trend over 12 months, score distribution in 5 bands (0-20 … 80-100), 12-week participation heatmap, and top-10 members by engagement score |
+| `GET` | `/api/v1/stats/dashboard` | Aggregated data for the dashboard: KPIs (totals, active/inactive, average engagement, at-risk count), member growth over 14 months, monthly activity trend over 12 months, score distribution in 5 bands (0-2 … 8-10), 12-week participation heatmap, and top-10 members by engagement score |
 
-Note: `engagement_scores` keeps one row per member (member_id is the PK), so score-based metrics use each member's current score. Scores are on a 0-100 scale. Monthly activity and the heatmap come from participation dates. "At risk" = current score < 40.
+Note: `engagement_scores` keeps a score **history** (a row per recalculation, `date_calcul`), so score-based metrics use each member's **latest** score. Scores follow the official **0-10** barème (`src/datascience_partie/scoring.py`). Monthly activity and the heatmap come from participation dates. "At risk" = latest score < 4.
 
 ## Response Headers
 

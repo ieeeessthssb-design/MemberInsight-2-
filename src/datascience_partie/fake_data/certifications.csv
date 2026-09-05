@@ -1,259 +1,237 @@
 id,member_id,nom,date_obtention,validee
-1,efe4be36-7263-4aed-936a-42493a605b6b,NodeJS Certification,2024-06-15,True
-2,2b3281f4-d873-4d44-84dc-7b6db820cb11,Git Certification,2025-03-22,False
-3,2b3281f4-d873-4d44-84dc-7b6db820cb11,PyTorch Certification,2025-09-10,True
-4,2b3281f4-d873-4d44-84dc-7b6db820cb11,NodeJS Certification,2023-08-19,False
-5,98df7a85-e068-4175-a38d-7d4d78c4e321,Java Certification,2026-05-11,True
-6,98df7a85-e068-4175-a38d-7d4d78c4e321,Android Certification,2024-10-20,True
-7,c77d7b9c-1a3e-4579-89c9-5a35d57632d7,Machine Learning Certification,2024-05-08,True
-8,c77d7b9c-1a3e-4579-89c9-5a35d57632d7,C++ Certification,2026-02-15,True
-9,c77d7b9c-1a3e-4579-89c9-5a35d57632d7,Cloud Certification,2024-07-19,False
-10,797d40a4-d821-4144-a09e-7315a83e0d52,Machine Learning Certification,2024-01-03,False
-11,797d40a4-d821-4144-a09e-7315a83e0d52,DevOps Certification,2026-02-10,False
-12,797d40a4-d821-4144-a09e-7315a83e0d52,Android Certification,2024-07-14,True
-13,797d40a4-d821-4144-a09e-7315a83e0d52,Cloud Certification,2023-09-09,False
-14,bd6ffb70-21b2-4d97-aa09-5ae991a309b4,PyTorch Certification,2025-09-19,True
-15,bd6ffb70-21b2-4d97-aa09-5ae991a309b4,Cloud Certification,2025-02-22,True
-16,bd6ffb70-21b2-4d97-aa09-5ae991a309b4,NodeJS Certification,2025-05-09,True
-17,bd6ffb70-21b2-4d97-aa09-5ae991a309b4,Python Certification,2025-07-03,True
-18,369d0580-7c61-4edd-923c-4d8ebf15ec1a,Linux Certification,2025-02-15,False
-19,369d0580-7c61-4edd-923c-4d8ebf15ec1a,C++ Certification,2025-07-16,True
-20,369d0580-7c61-4edd-923c-4d8ebf15ec1a,Deep Learning Certification,2024-05-25,True
-21,369d0580-7c61-4edd-923c-4d8ebf15ec1a,Java Certification,2026-05-16,True
-22,369d0580-7c61-4edd-923c-4d8ebf15ec1a,Python Certification,2025-10-02,True
-23,4b50f0e6-48a7-4919-a60d-d4f5a8baabfc,TensorFlow Certification,2026-02-13,True
-24,cf9d0ea6-1865-4946-af3c-cdb081f6be99,SQL Certification,2026-01-29,True
-25,cf9d0ea6-1865-4946-af3c-cdb081f6be99,Docker Certification,2025-12-04,True
-26,cf9d0ea6-1865-4946-af3c-cdb081f6be99,PyTorch Certification,2023-11-26,False
-27,6fe8bb40-f61f-4928-9677-e46b90243df3,Linux Certification,2025-07-22,True
-28,6fe8bb40-f61f-4928-9677-e46b90243df3,DevOps Certification,2025-09-24,True
-29,325039e9-2de2-4b87-a17b-d0ff56d3c243,Flutter Certification,2025-05-12,True
-30,325039e9-2de2-4b87-a17b-d0ff56d3c243,Data Analysis Certification,2026-05-14,False
-31,325039e9-2de2-4b87-a17b-d0ff56d3c243,Machine Learning Certification,2025-03-26,True
-32,325039e9-2de2-4b87-a17b-d0ff56d3c243,Python Certification,2025-11-23,False
-33,325039e9-2de2-4b87-a17b-d0ff56d3c243,React Certification,2025-02-07,True
-34,c720f79d-2c72-4bba-a84b-a72f85984397,SQL Certification,2023-09-14,True
-35,c720f79d-2c72-4bba-a84b-a72f85984397,SQL Certification,2026-02-13,False
-36,c720f79d-2c72-4bba-a84b-a72f85984397,Cybersecurity Certification,2025-09-13,False
-37,c720f79d-2c72-4bba-a84b-a72f85984397,SQL Certification,2026-05-02,False
-38,c319e552-34dc-4753-8681-240f77fe0959,Linux Certification,2024-04-13,True
-39,c319e552-34dc-4753-8681-240f77fe0959,React Certification,2024-09-30,True
-40,c319e552-34dc-4753-8681-240f77fe0959,NodeJS Certification,2025-01-11,True
-41,05dc6534-7d03-4c61-8694-7a067b410205,Machine Learning Certification,2024-09-21,True
-42,05dc6534-7d03-4c61-8694-7a067b410205,Java Certification,2025-10-16,False
-43,05dc6534-7d03-4c61-8694-7a067b410205,Flutter Certification,2024-12-27,True
-44,05dc6534-7d03-4c61-8694-7a067b410205,Cybersecurity Certification,2026-02-01,True
-45,05dc6534-7d03-4c61-8694-7a067b410205,Python Certification,2026-04-07,True
-46,c3eb2c5b-d975-4dc7-80e6-0019aa83511c,Python Certification,2025-06-15,True
-47,1e66482a-37ea-4bed-b827-9f55159aea0c,PyTorch Certification,2023-09-14,False
-48,1e66482a-37ea-4bed-b827-9f55159aea0c,Deep Learning Certification,2023-09-24,False
-49,e5adb12d-70ec-4f50-acce-f1b1579d85d6,Data Analysis Certification,2024-12-19,True
-50,e5adb12d-70ec-4f50-acce-f1b1579d85d6,NodeJS Certification,2024-03-21,True
-51,e5adb12d-70ec-4f50-acce-f1b1579d85d6,Python Certification,2025-08-04,True
-52,e5adb12d-70ec-4f50-acce-f1b1579d85d6,C++ Certification,2024-07-23,True
-53,6ed4624e-382b-4c33-a4de-09546dc814af,Deep Learning Certification,2024-02-20,True
-54,6ed4624e-382b-4c33-a4de-09546dc814af,Networking Certification,2023-10-11,True
-55,6ed4624e-382b-4c33-a4de-09546dc814af,Data Analysis Certification,2024-03-06,True
-56,6ed4624e-382b-4c33-a4de-09546dc814af,Flutter Certification,2026-03-01,False
-57,166b5fae-046d-4dd2-a049-1ba5b7aa019a,DevOps Certification,2026-01-10,False
-58,f92f3c1f-4286-404d-a155-0017a86639cb,Cybersecurity Certification,2023-11-02,False
-59,f92f3c1f-4286-404d-a155-0017a86639cb,Data Analysis Certification,2024-04-10,True
-60,f92f3c1f-4286-404d-a155-0017a86639cb,Git Certification,2024-01-23,True
-61,f92f3c1f-4286-404d-a155-0017a86639cb,Cloud Certification,2026-04-14,True
-62,63b93c4b-21b3-460b-aaa4-b31d736411bc,Linux Certification,2026-01-12,False
-63,63b93c4b-21b3-460b-aaa4-b31d736411bc,SQL Certification,2024-09-21,True
-64,63b93c4b-21b3-460b-aaa4-b31d736411bc,React Certification,2024-08-02,True
-65,f8fa9dcd-59cf-4685-90e5-d6d103f80a8c,Data Analysis Certification,2026-02-17,True
-66,f8fa9dcd-59cf-4685-90e5-d6d103f80a8c,Machine Learning Certification,2024-09-10,True
-67,f8fa9dcd-59cf-4685-90e5-d6d103f80a8c,C++ Certification,2024-01-16,False
-68,7ce37bad-017e-4b77-a8d4-c3998bbf0cdd,PyTorch Certification,2026-04-29,True
-69,7ce37bad-017e-4b77-a8d4-c3998bbf0cdd,Java Certification,2026-02-17,True
-70,7ce37bad-017e-4b77-a8d4-c3998bbf0cdd,Linux Certification,2024-02-10,True
-71,03ec4226-7231-4607-abf2-a70558dec5e3,Linux Certification,2023-12-02,False
-72,03ec4226-7231-4607-abf2-a70558dec5e3,PyTorch Certification,2023-11-03,True
-73,03ec4226-7231-4607-abf2-a70558dec5e3,Java Certification,2026-04-06,False
-74,03ec4226-7231-4607-abf2-a70558dec5e3,Cloud Certification,2024-02-03,True
-75,ac360c40-29fe-44b3-ad23-f47169e8efae,Cloud Certification,2025-06-18,True
-76,ac360c40-29fe-44b3-ad23-f47169e8efae,Git Certification,2026-05-09,True
-77,ac360c40-29fe-44b3-ad23-f47169e8efae,Data Analysis Certification,2026-04-09,True
-78,b8d44691-131e-4d55-9e04-a7cd4a27ff95,Networking Certification,2024-09-07,False
-79,b8d44691-131e-4d55-9e04-a7cd4a27ff95,Cloud Certification,2026-07-03,False
-80,b8d44691-131e-4d55-9e04-a7cd4a27ff95,SQL Certification,2025-09-12,True
-81,b8d44691-131e-4d55-9e04-a7cd4a27ff95,Git Certification,2026-01-31,True
-82,b8d44691-131e-4d55-9e04-a7cd4a27ff95,SQL Certification,2025-09-27,True
-83,78f98886-597e-4f61-8959-1267e3b03b1e,Data Analysis Certification,2025-04-04,True
-84,78f98886-597e-4f61-8959-1267e3b03b1e,Deep Learning Certification,2026-04-27,True
-85,78f98886-597e-4f61-8959-1267e3b03b1e,React Certification,2025-10-25,False
-86,78f98886-597e-4f61-8959-1267e3b03b1e,Data Analysis Certification,2025-07-06,True
-87,78f98886-597e-4f61-8959-1267e3b03b1e,TensorFlow Certification,2025-11-20,True
-88,9e7b2d3f-883b-440c-9750-b98f00b8d2fb,C++ Certification,2025-08-12,True
-89,9e7b2d3f-883b-440c-9750-b98f00b8d2fb,Git Certification,2025-04-02,True
-90,9e7b2d3f-883b-440c-9750-b98f00b8d2fb,Cloud Certification,2026-04-21,True
-91,9e7b2d3f-883b-440c-9750-b98f00b8d2fb,TensorFlow Certification,2024-05-08,True
-92,4de4e556-5d07-4cf7-8106-494739250e54,C++ Certification,2023-09-05,False
-93,63aff145-940e-4845-a9ca-434a44fb942c,Deep Learning Certification,2025-04-01,True
-94,63aff145-940e-4845-a9ca-434a44fb942c,SQL Certification,2025-11-01,True
-95,63aff145-940e-4845-a9ca-434a44fb942c,Java Certification,2024-10-04,True
-96,63aff145-940e-4845-a9ca-434a44fb942c,Cloud Certification,2024-12-07,True
-97,63aff145-940e-4845-a9ca-434a44fb942c,TensorFlow Certification,2024-01-02,True
-98,22a83efc-6faa-4a18-843f-8686fafe7218,Linux Certification,2024-11-12,False
-99,22a83efc-6faa-4a18-843f-8686fafe7218,DevOps Certification,2024-04-24,True
-100,c5bc5eb9-0efa-4e36-9bb1-33ddf8641047,React Certification,2026-05-12,False
-101,5ea48278-dc12-429a-94d9-6d14abdf287a,Java Certification,2024-10-25,True
-102,5ea48278-dc12-429a-94d9-6d14abdf287a,Data Analysis Certification,2026-05-29,False
-103,5ea48278-dc12-429a-94d9-6d14abdf287a,C++ Certification,2025-07-06,False
-104,64ce4346-83e5-43ee-8077-e6e12c221010,Python Certification,2025-08-02,True
-105,64ce4346-83e5-43ee-8077-e6e12c221010,Linux Certification,2025-10-11,True
-106,35e5173e-fb48-49b0-ad5f-cd5e5b35a93f,Android Certification,2025-04-11,True
-107,35e5173e-fb48-49b0-ad5f-cd5e5b35a93f,NodeJS Certification,2024-04-05,False
-108,9a5e627c-0ae4-4d8d-a7de-1ee07f286b97,Python Certification,2024-12-02,False
-109,9a5e627c-0ae4-4d8d-a7de-1ee07f286b97,TensorFlow Certification,2024-06-25,True
-110,3406b2e8-cdb4-42c2-a1cd-b98312764094,Machine Learning Certification,2024-10-02,True
-111,3406b2e8-cdb4-42c2-a1cd-b98312764094,Data Analysis Certification,2026-05-11,False
-112,3406b2e8-cdb4-42c2-a1cd-b98312764094,DevOps Certification,2024-03-17,True
-113,3406b2e8-cdb4-42c2-a1cd-b98312764094,SQL Certification,2025-05-28,False
-114,3406b2e8-cdb4-42c2-a1cd-b98312764094,Machine Learning Certification,2023-09-03,True
-115,a0883a41-a52b-4a6f-b812-381aaca96df4,Flutter Certification,2024-05-13,False
-116,a0883a41-a52b-4a6f-b812-381aaca96df4,Machine Learning Certification,2025-05-02,False
-117,a0883a41-a52b-4a6f-b812-381aaca96df4,Flutter Certification,2026-06-20,True
-118,a0883a41-a52b-4a6f-b812-381aaca96df4,Flutter Certification,2024-11-12,True
-119,68bbc066-92ff-40e8-b84a-552d5b2374f4,Java Certification,2024-12-01,True
-120,68bbc066-92ff-40e8-b84a-552d5b2374f4,TensorFlow Certification,2026-06-02,True
-121,895b5e3e-54cc-4082-b755-8e21c138af82,Docker Certification,2024-05-13,True
-122,895b5e3e-54cc-4082-b755-8e21c138af82,Deep Learning Certification,2026-05-31,True
-123,895b5e3e-54cc-4082-b755-8e21c138af82,C++ Certification,2026-05-28,True
-124,b7c4a7f5-fe4e-4101-baf4-1f44e340275f,Machine Learning Certification,2026-06-28,False
-125,b7c4a7f5-fe4e-4101-baf4-1f44e340275f,React Certification,2024-04-14,False
-126,7d8f2657-1229-4755-84f4-033b806fc116,Flutter Certification,2024-05-19,True
-127,7d8f2657-1229-4755-84f4-033b806fc116,Data Analysis Certification,2026-03-06,True
-128,7d8f2657-1229-4755-84f4-033b806fc116,Data Analysis Certification,2024-09-21,True
-129,913391d3-7fd6-40d4-b9ca-205f2b6b6d5a,Linux Certification,2023-10-29,True
-130,913391d3-7fd6-40d4-b9ca-205f2b6b6d5a,PyTorch Certification,2026-06-24,True
-131,913391d3-7fd6-40d4-b9ca-205f2b6b6d5a,Data Analysis Certification,2026-04-25,True
-132,913391d3-7fd6-40d4-b9ca-205f2b6b6d5a,Python Certification,2023-12-18,True
-133,913391d3-7fd6-40d4-b9ca-205f2b6b6d5a,Deep Learning Certification,2024-11-19,True
-134,badf0404-b352-4784-8479-03729df2f309,C++ Certification,2023-12-14,False
-135,badf0404-b352-4784-8479-03729df2f309,Networking Certification,2024-09-24,False
-136,badf0404-b352-4784-8479-03729df2f309,NodeJS Certification,2024-04-26,True
-137,badf0404-b352-4784-8479-03729df2f309,TensorFlow Certification,2025-07-20,True
-138,badf0404-b352-4784-8479-03729df2f309,Networking Certification,2023-08-16,True
-139,351ad5d0-1060-4981-8d32-ac39bde62f90,Deep Learning Certification,2024-03-29,True
-140,351ad5d0-1060-4981-8d32-ac39bde62f90,Cybersecurity Certification,2025-04-11,True
-141,351ad5d0-1060-4981-8d32-ac39bde62f90,TensorFlow Certification,2025-02-01,True
-142,e8b2be32-2517-4e55-b184-0f40ca8126bd,Deep Learning Certification,2025-09-06,True
-143,6461999d-e3ea-4d3f-8137-9c8e88d2e267,C++ Certification,2025-04-09,True
-144,ed5a1a0c-053c-45f5-945a-959d0f27f937,Deep Learning Certification,2025-04-24,True
-145,0e4f259a-04ca-426c-a79a-c18814e6218b,Networking Certification,2024-03-16,True
-146,0e4f259a-04ca-426c-a79a-c18814e6218b,SQL Certification,2023-10-24,False
-147,f164ab53-4405-4e0a-8447-ef24000ce564,Cybersecurity Certification,2026-02-26,False
-148,f164ab53-4405-4e0a-8447-ef24000ce564,DevOps Certification,2023-09-09,False
-149,a9b739e8-37b1-4138-8d4b-21acdf250070,Docker Certification,2024-11-28,True
-150,a9b739e8-37b1-4138-8d4b-21acdf250070,Networking Certification,2025-10-23,True
-151,a9b739e8-37b1-4138-8d4b-21acdf250070,DevOps Certification,2023-10-07,True
-152,a9b739e8-37b1-4138-8d4b-21acdf250070,SQL Certification,2023-09-26,True
-153,399e1a0f-60cd-46fe-86b9-16455c1e503d,PyTorch Certification,2025-09-12,True
-154,1173502f-a619-481a-a7ae-a666fd9028bd,Data Analysis Certification,2023-11-19,False
-155,1173502f-a619-481a-a7ae-a666fd9028bd,C++ Certification,2025-03-16,False
-156,6105f4ef-2c8a-40ef-ba01-d1b5af5cec21,Linux Certification,2024-04-06,True
-157,6105f4ef-2c8a-40ef-ba01-d1b5af5cec21,Linux Certification,2026-01-25,False
-158,6105f4ef-2c8a-40ef-ba01-d1b5af5cec21,Networking Certification,2026-06-04,True
-159,6105f4ef-2c8a-40ef-ba01-d1b5af5cec21,Cloud Certification,2024-08-22,True
-160,5be71f9c-51d0-4f19-9b3d-bfa13507be15,Deep Learning Certification,2026-04-25,True
-161,5be71f9c-51d0-4f19-9b3d-bfa13507be15,NodeJS Certification,2025-03-05,False
-162,5be71f9c-51d0-4f19-9b3d-bfa13507be15,Cybersecurity Certification,2024-10-04,True
-163,5be71f9c-51d0-4f19-9b3d-bfa13507be15,TensorFlow Certification,2026-01-05,True
-164,cde0998d-a532-46d5-98b0-4ac8a0f53c5f,SQL Certification,2023-10-09,False
-165,cde0998d-a532-46d5-98b0-4ac8a0f53c5f,Java Certification,2026-01-17,False
-166,cde0998d-a532-46d5-98b0-4ac8a0f53c5f,Git Certification,2024-03-06,False
-167,cde0998d-a532-46d5-98b0-4ac8a0f53c5f,TensorFlow Certification,2024-04-21,False
-168,cde0998d-a532-46d5-98b0-4ac8a0f53c5f,Linux Certification,2024-03-14,True
-169,ecdbc366-083d-4915-9a30-91c1a577f48b,SQL Certification,2025-07-19,False
-170,ecdbc366-083d-4915-9a30-91c1a577f48b,Networking Certification,2024-05-17,False
-171,ecdbc366-083d-4915-9a30-91c1a577f48b,DevOps Certification,2025-12-28,False
-172,ecdbc366-083d-4915-9a30-91c1a577f48b,Cybersecurity Certification,2025-03-10,True
-173,ecdbc366-083d-4915-9a30-91c1a577f48b,SQL Certification,2025-02-17,True
-174,13932ad3-d236-45ec-b013-98441d0a41fe,Networking Certification,2024-08-22,False
-175,54f0c631-5c43-46c3-9c63-99616cbc080a,Cloud Certification,2024-03-15,True
-176,2cf9e0a1-f502-4a13-bc9d-0c88257ad795,Python Certification,2024-07-29,True
-177,2cf9e0a1-f502-4a13-bc9d-0c88257ad795,Java Certification,2026-06-05,True
-178,2cf9e0a1-f502-4a13-bc9d-0c88257ad795,NodeJS Certification,2025-02-20,False
-179,2cf9e0a1-f502-4a13-bc9d-0c88257ad795,C++ Certification,2026-07-13,True
-180,2cf9e0a1-f502-4a13-bc9d-0c88257ad795,NodeJS Certification,2024-10-20,False
-181,0c3159d0-ed7d-44cf-a2fc-5bfd0a9371e2,Machine Learning Certification,2026-05-11,True
-182,edaddbcc-5e6f-4c53-81f1-bb6660e96784,Deep Learning Certification,2024-04-07,True
-183,edaddbcc-5e6f-4c53-81f1-bb6660e96784,Cybersecurity Certification,2025-07-18,True
-184,4b5cfcf8-a89f-4536-be35-b298868909e7,Java Certification,2024-09-30,True
-185,4b5cfcf8-a89f-4536-be35-b298868909e7,Linux Certification,2023-08-10,True
-186,4b5cfcf8-a89f-4536-be35-b298868909e7,Deep Learning Certification,2023-08-10,True
-187,da2532d8-84b3-40ac-9ed5-0aa19a0187ad,DevOps Certification,2026-04-15,True
-188,da2532d8-84b3-40ac-9ed5-0aa19a0187ad,TensorFlow Certification,2025-07-04,True
-189,da2532d8-84b3-40ac-9ed5-0aa19a0187ad,Data Analysis Certification,2026-03-13,False
-190,da2532d8-84b3-40ac-9ed5-0aa19a0187ad,SQL Certification,2026-02-06,True
-191,da2532d8-84b3-40ac-9ed5-0aa19a0187ad,Android Certification,2024-04-17,True
-192,305dcadf-159c-4a66-8142-e9ad1e6d9e5f,Flutter Certification,2026-07-29,True
-193,31a99357-c244-4647-84d8-69133a248e57,Machine Learning Certification,2024-09-14,False
-194,31a99357-c244-4647-84d8-69133a248e57,TensorFlow Certification,2025-06-15,False
-195,b86f63c4-5ae8-4988-a4f8-34bb347560fe,React Certification,2023-08-06,False
-196,b86f63c4-5ae8-4988-a4f8-34bb347560fe,Python Certification,2025-09-08,False
-197,b86f63c4-5ae8-4988-a4f8-34bb347560fe,Cybersecurity Certification,2026-07-08,False
-198,b86f63c4-5ae8-4988-a4f8-34bb347560fe,Data Analysis Certification,2023-09-05,False
-199,b86f63c4-5ae8-4988-a4f8-34bb347560fe,Data Analysis Certification,2026-04-25,True
-200,aae5f7df-da95-48f6-9101-85bc4c93c4ce,NodeJS Certification,2025-04-12,True
-201,e2865504-7e37-45b0-8c1a-0e37f37ae185,Machine Learning Certification,2026-02-10,False
-202,e2865504-7e37-45b0-8c1a-0e37f37ae185,TensorFlow Certification,2024-02-06,True
-203,e2865504-7e37-45b0-8c1a-0e37f37ae185,Java Certification,2025-10-21,True
-204,c80da210-efd6-4aa0-8867-20df1b21e614,Python Certification,2024-04-29,True
-205,c80da210-efd6-4aa0-8867-20df1b21e614,Java Certification,2025-03-13,True
-206,c80da210-efd6-4aa0-8867-20df1b21e614,Linux Certification,2025-01-22,False
-207,815fd39b-65df-4e3a-a8a5-aec88fef54b1,NodeJS Certification,2025-01-19,False
-208,815fd39b-65df-4e3a-a8a5-aec88fef54b1,Cybersecurity Certification,2024-06-16,True
-209,51a9fb0e-8bda-4d17-afae-cc3cd976bb5d,Deep Learning Certification,2025-07-20,True
-210,51a9fb0e-8bda-4d17-afae-cc3cd976bb5d,TensorFlow Certification,2025-06-12,True
-211,51a9fb0e-8bda-4d17-afae-cc3cd976bb5d,SQL Certification,2026-07-19,False
-212,51a9fb0e-8bda-4d17-afae-cc3cd976bb5d,Cybersecurity Certification,2025-04-29,False
-213,51a9fb0e-8bda-4d17-afae-cc3cd976bb5d,React Certification,2026-06-06,False
-214,e6d70897-ac7b-4375-a006-f74c6677993d,PyTorch Certification,2024-01-12,False
-215,e6d70897-ac7b-4375-a006-f74c6677993d,Git Certification,2024-07-16,False
-216,22657423-daa0-4c2c-87c5-b09c584aeec2,PyTorch Certification,2025-11-09,True
-217,ffd1eda4-283f-464c-8429-010fb24d2b23,Java Certification,2024-05-01,True
-218,ffd1eda4-283f-464c-8429-010fb24d2b23,Cybersecurity Certification,2026-03-26,False
-219,e19d36cb-de5f-48b3-8156-3f58b955e948,Linux Certification,2023-10-05,True
-220,e19d36cb-de5f-48b3-8156-3f58b955e948,React Certification,2024-08-15,False
-221,e19d36cb-de5f-48b3-8156-3f58b955e948,C++ Certification,2025-08-26,True
-222,ce3c5582-dadb-4f1f-89d5-e242983a435a,Android Certification,2023-12-06,True
-223,ce3c5582-dadb-4f1f-89d5-e242983a435a,TensorFlow Certification,2024-07-16,True
-224,ce3c5582-dadb-4f1f-89d5-e242983a435a,TensorFlow Certification,2024-12-09,True
-225,ce3c5582-dadb-4f1f-89d5-e242983a435a,Machine Learning Certification,2024-01-11,True
-226,0ef9ac9a-d250-4738-a236-24d1084fd79b,Flutter Certification,2023-09-29,False
-227,4aed2d4b-106b-43bd-9011-e937d4236d34,Networking Certification,2025-06-02,False
-228,4aed2d4b-106b-43bd-9011-e937d4236d34,DevOps Certification,2026-05-01,True
-229,4aed2d4b-106b-43bd-9011-e937d4236d34,PyTorch Certification,2026-05-13,True
-230,4aed2d4b-106b-43bd-9011-e937d4236d34,Cloud Certification,2023-12-18,True
-231,4aed2d4b-106b-43bd-9011-e937d4236d34,Networking Certification,2025-08-09,True
-232,a70ee424-26ae-45d2-8449-d11508e63fa1,Git Certification,2024-04-10,False
-233,a70ee424-26ae-45d2-8449-d11508e63fa1,Git Certification,2026-01-06,False
-234,a70ee424-26ae-45d2-8449-d11508e63fa1,DevOps Certification,2026-05-19,True
-235,a70ee424-26ae-45d2-8449-d11508e63fa1,Data Analysis Certification,2023-09-05,True
-236,b574309a-b785-46a0-bda1-a97eb0fa7cb8,TensorFlow Certification,2024-04-26,True
-237,b574309a-b785-46a0-bda1-a97eb0fa7cb8,Flutter Certification,2026-03-04,True
-238,b574309a-b785-46a0-bda1-a97eb0fa7cb8,Data Analysis Certification,2025-05-25,False
-239,b574309a-b785-46a0-bda1-a97eb0fa7cb8,Docker Certification,2024-12-04,True
-240,b574309a-b785-46a0-bda1-a97eb0fa7cb8,Cybersecurity Certification,2024-06-27,True
-241,5744239e-565a-4bf5-9aae-2357f0ea32bc,Git Certification,2025-06-21,True
-242,5744239e-565a-4bf5-9aae-2357f0ea32bc,Java Certification,2025-08-26,True
-243,5744239e-565a-4bf5-9aae-2357f0ea32bc,SQL Certification,2024-09-29,True
-244,5744239e-565a-4bf5-9aae-2357f0ea32bc,PyTorch Certification,2025-04-23,True
-245,4a60ca2a-9e13-439a-b621-7356693dd656,Deep Learning Certification,2025-09-18,False
-246,4a60ca2a-9e13-439a-b621-7356693dd656,Networking Certification,2024-08-09,True
-247,4a60ca2a-9e13-439a-b621-7356693dd656,Git Certification,2026-02-26,True
-248,4a60ca2a-9e13-439a-b621-7356693dd656,Deep Learning Certification,2023-08-21,True
-249,4a60ca2a-9e13-439a-b621-7356693dd656,Linux Certification,2025-06-16,False
-250,8ddf361d-73e9-4bcc-8492-0cebef127911,Cloud Certification,2025-02-14,True
-251,8ddf361d-73e9-4bcc-8492-0cebef127911,Docker Certification,2025-06-09,True
-252,8ddf361d-73e9-4bcc-8492-0cebef127911,DevOps Certification,2024-07-02,False
-253,0eca7194-d19a-4504-ad00-93a1f922ce43,Cybersecurity Certification,2026-03-12,False
-254,e143bc65-ad80-41b8-ab72-7c45aa8cb785,Java Certification,2025-03-31,False
-255,e143bc65-ad80-41b8-ab72-7c45aa8cb785,Docker Certification,2024-05-13,True
-256,e143bc65-ad80-41b8-ab72-7c45aa8cb785,React Certification,2026-01-22,True
-257,e143bc65-ad80-41b8-ab72-7c45aa8cb785,Networking Certification,2025-07-16,True
-258,e143bc65-ad80-41b8-ab72-7c45aa8cb785,PyTorch Certification,2026-05-13,False
+1,d99dfe4c-2077-45ca-a72e-77cb41a9dca9,SQL Certification,2026-06-14,False
+2,d99dfe4c-2077-45ca-a72e-77cb41a9dca9,PyTorch Certification,2026-08-20,True
+3,4b21ee0a-4537-45ad-87bd-526ef5e2d024,Android Certification,2025-11-23,True
+4,4b21ee0a-4537-45ad-87bd-526ef5e2d024,TensorFlow Certification,2026-03-16,True
+5,6a30df2e-97d9-4a15-a9b7-f55b786be451,C++ Certification,2024-10-25,True
+6,6a30df2e-97d9-4a15-a9b7-f55b786be451,NodeJS Certification,2024-01-16,False
+7,a6d3cb2b-01a4-4264-be85-535ec20de727,Git Certification,2024-12-12,True
+8,a6d3cb2b-01a4-4264-be85-535ec20de727,Data Analysis Certification,2025-05-20,True
+9,a6d3cb2b-01a4-4264-be85-535ec20de727,Networking Certification,2025-02-02,True
+10,a6d3cb2b-01a4-4264-be85-535ec20de727,Docker Certification,2025-08-28,True
+11,a6f8696c-9db7-47c8-a2c0-b0ed3a424cdc,Flutter Certification,2023-10-10,True
+12,d1367937-934a-4c5e-9336-5f513f42dedc,NodeJS Certification,2024-12-06,False
+13,0de660c0-e177-46bb-a28d-1197b58bd0b0,TensorFlow Certification,2025-05-29,False
+14,0de660c0-e177-46bb-a28d-1197b58bd0b0,Networking Certification,2026-07-07,True
+15,0de660c0-e177-46bb-a28d-1197b58bd0b0,Data Analysis Certification,2025-08-25,True
+16,0de660c0-e177-46bb-a28d-1197b58bd0b0,Git Certification,2025-12-18,True
+17,0de660c0-e177-46bb-a28d-1197b58bd0b0,Deep Learning Certification,2025-06-23,True
+18,d832428a-95a0-4c74-9159-209f67175fbd,Data Analysis Certification,2025-09-20,True
+19,d832428a-95a0-4c74-9159-209f67175fbd,Deep Learning Certification,2026-03-23,True
+20,d832428a-95a0-4c74-9159-209f67175fbd,DevOps Certification,2025-11-15,True
+21,d832428a-95a0-4c74-9159-209f67175fbd,PyTorch Certification,2026-08-25,True
+22,d832428a-95a0-4c74-9159-209f67175fbd,Deep Learning Certification,2025-10-27,False
+23,20077c91-a95e-4b0d-9ac6-609de1937e3b,Deep Learning Certification,2024-06-08,True
+24,20077c91-a95e-4b0d-9ac6-609de1937e3b,C++ Certification,2025-08-04,False
+25,20077c91-a95e-4b0d-9ac6-609de1937e3b,React Certification,2026-05-19,True
+26,aa69cc4c-b7a7-41ed-9687-a0008d89d8c9,Docker Certification,2025-05-12,False
+27,aa69cc4c-b7a7-41ed-9687-a0008d89d8c9,Deep Learning Certification,2025-03-14,True
+28,78457ee8-12f2-4613-a323-7f71ce3cf284,NodeJS Certification,2025-12-07,False
+29,78457ee8-12f2-4613-a323-7f71ce3cf284,React Certification,2025-08-08,False
+30,78457ee8-12f2-4613-a323-7f71ce3cf284,Python Certification,2025-04-26,True
+31,78457ee8-12f2-4613-a323-7f71ce3cf284,C++ Certification,2025-09-30,False
+32,78457ee8-12f2-4613-a323-7f71ce3cf284,Docker Certification,2026-03-24,False
+33,708323cd-8ca4-4a79-8782-898fdcbfc37f,Cloud Certification,2025-11-13,False
+34,708323cd-8ca4-4a79-8782-898fdcbfc37f,Docker Certification,2026-08-15,True
+35,e78a1797-0b8c-472d-84e2-38a3e0343b57,Java Certification,2024-03-22,True
+36,d6221488-4ec8-427c-9593-37e97de2cde4,Java Certification,2026-05-31,True
+37,d6221488-4ec8-427c-9593-37e97de2cde4,SQL Certification,2026-07-05,False
+38,f3d7e430-cbdc-477e-bd21-f21dff8d4452,Git Certification,2024-01-04,True
+39,5b5f8d4b-a62e-4c94-929b-361a2c820e4c,React Certification,2026-07-11,False
+40,5b5f8d4b-a62e-4c94-929b-361a2c820e4c,Docker Certification,2026-07-31,True
+41,5b5f8d4b-a62e-4c94-929b-361a2c820e4c,Linux Certification,2026-08-22,True
+42,5b5f8d4b-a62e-4c94-929b-361a2c820e4c,React Certification,2025-12-19,True
+43,b577fb1b-b002-43c2-932a-694591bfd390,PyTorch Certification,2025-03-29,True
+44,277d60fd-7e16-4700-a611-c074247ae445,Machine Learning Certification,2024-03-01,True
+45,277d60fd-7e16-4700-a611-c074247ae445,Linux Certification,2025-12-04,False
+46,277d60fd-7e16-4700-a611-c074247ae445,Git Certification,2024-10-27,True
+47,277d60fd-7e16-4700-a611-c074247ae445,Java Certification,2023-11-23,True
+48,277d60fd-7e16-4700-a611-c074247ae445,Machine Learning Certification,2024-08-02,True
+49,4372f86b-9a34-4764-a773-b62fcc4c0b64,Flutter Certification,2024-03-27,True
+50,4372f86b-9a34-4764-a773-b62fcc4c0b64,Machine Learning Certification,2026-02-07,True
+51,4372f86b-9a34-4764-a773-b62fcc4c0b64,Python Certification,2025-07-02,False
+52,6b971cb7-6b83-48f6-8c9d-42aa29ec1ba4,Android Certification,2026-08-25,True
+53,3600ac2f-4182-475a-8359-4bfd763a335e,C++ Certification,2026-05-25,True
+54,3600ac2f-4182-475a-8359-4bfd763a335e,Flutter Certification,2026-06-28,False
+55,5ac86018-db07-4c64-8cc4-14fc8367b1c9,Android Certification,2025-03-02,False
+56,5ac86018-db07-4c64-8cc4-14fc8367b1c9,Data Analysis Certification,2026-05-03,True
+57,5ac86018-db07-4c64-8cc4-14fc8367b1c9,Python Certification,2025-10-18,True
+58,5ac86018-db07-4c64-8cc4-14fc8367b1c9,Deep Learning Certification,2025-06-30,True
+59,d2eb7c12-b282-48a9-a5ca-1f334e7126ba,Deep Learning Certification,2026-06-04,True
+60,d2eb7c12-b282-48a9-a5ca-1f334e7126ba,Git Certification,2026-05-23,False
+61,d2eb7c12-b282-48a9-a5ca-1f334e7126ba,React Certification,2025-10-09,True
+62,d2eb7c12-b282-48a9-a5ca-1f334e7126ba,PyTorch Certification,2026-05-02,True
+63,06ab3d86-8d53-4354-ba67-684cca9febc7,Networking Certification,2024-03-26,True
+64,06ab3d86-8d53-4354-ba67-684cca9febc7,Android Certification,2025-05-09,False
+65,06ab3d86-8d53-4354-ba67-684cca9febc7,SQL Certification,2025-07-29,True
+66,06ab3d86-8d53-4354-ba67-684cca9febc7,Java Certification,2023-03-11,False
+67,5e57bfc4-7e4e-4694-9f5d-db674b68a7ad,Python Certification,2025-11-12,False
+68,5e57bfc4-7e4e-4694-9f5d-db674b68a7ad,Data Analysis Certification,2026-06-02,False
+69,5e57bfc4-7e4e-4694-9f5d-db674b68a7ad,SQL Certification,2023-09-11,True
+70,79e94170-7724-4021-809c-3bd3c141ac69,C++ Certification,2026-05-03,False
+71,79e94170-7724-4021-809c-3bd3c141ac69,PyTorch Certification,2023-12-23,False
+72,79e94170-7724-4021-809c-3bd3c141ac69,PyTorch Certification,2025-10-02,False
+73,67d4c092-5c9b-4d2a-9639-aeeb5534c9e3,TensorFlow Certification,2023-08-01,False
+74,67d4c092-5c9b-4d2a-9639-aeeb5534c9e3,TensorFlow Certification,2023-10-24,False
+75,67d4c092-5c9b-4d2a-9639-aeeb5534c9e3,React Certification,2025-06-29,True
+76,67d4c092-5c9b-4d2a-9639-aeeb5534c9e3,Android Certification,2023-01-12,False
+77,67d4c092-5c9b-4d2a-9639-aeeb5534c9e3,TensorFlow Certification,2023-05-09,False
+78,25135797-feb7-4641-bff9-78baef09130b,SQL Certification,2026-04-06,True
+79,414ca134-a92e-4265-b282-76620360c103,Android Certification,2025-07-05,False
+80,414ca134-a92e-4265-b282-76620360c103,Linux Certification,2026-04-24,False
+81,414ca134-a92e-4265-b282-76620360c103,Cloud Certification,2025-04-19,True
+82,414ca134-a92e-4265-b282-76620360c103,Android Certification,2025-06-21,False
+83,414ca134-a92e-4265-b282-76620360c103,Python Certification,2025-02-22,True
+84,7ede1e8b-372a-4c58-8a26-ca0bcf7f5573,SQL Certification,2026-08-22,True
+85,7ede1e8b-372a-4c58-8a26-ca0bcf7f5573,Cloud Certification,2026-08-24,False
+86,3aa7ca21-86d1-4270-8ed9-d625c6725752,PyTorch Certification,2026-07-18,True
+87,3aa7ca21-86d1-4270-8ed9-d625c6725752,NodeJS Certification,2026-03-02,True
+88,3aa7ca21-86d1-4270-8ed9-d625c6725752,SQL Certification,2025-08-13,False
+89,3aa7ca21-86d1-4270-8ed9-d625c6725752,Cybersecurity Certification,2026-01-14,False
+90,3aa7ca21-86d1-4270-8ed9-d625c6725752,Linux Certification,2026-02-27,False
+91,dd7ddc76-f39b-45c3-9068-810738bb1f46,Networking Certification,2025-01-03,False
+92,dd7ddc76-f39b-45c3-9068-810738bb1f46,DevOps Certification,2025-09-26,True
+93,16d0775a-9f09-4441-9d3f-8176d2e57105,TensorFlow Certification,2026-08-24,True
+94,6a2de0cc-e86b-4d35-813b-f0c7a7958f1c,Docker Certification,2026-05-25,True
+95,2a68af31-5611-4c0a-9cc9-2e2b874c67fb,Cybersecurity Certification,2024-10-29,False
+96,e12f877b-f985-44f8-86e6-a50c04ad0dd5,React Certification,2026-08-15,False
+97,e12f877b-f985-44f8-86e6-a50c04ad0dd5,Cloud Certification,2023-10-25,True
+98,e12f877b-f985-44f8-86e6-a50c04ad0dd5,Android Certification,2026-01-15,True
+99,302597c4-b867-4575-ab57-fb2ff1bfd9b8,Machine Learning Certification,2025-05-03,True
+100,302597c4-b867-4575-ab57-fb2ff1bfd9b8,Python Certification,2026-04-21,True
+101,302597c4-b867-4575-ab57-fb2ff1bfd9b8,React Certification,2024-12-25,True
+102,fefe4c9c-b5a8-40eb-b5a8-47bc678cf4a8,Networking Certification,2026-03-08,True
+103,63c5a3cc-b054-4aa4-bb56-d3935a4fd482,Machine Learning Certification,2026-08-18,True
+104,63c5a3cc-b054-4aa4-bb56-d3935a4fd482,NodeJS Certification,2026-08-28,True
+105,63c5a3cc-b054-4aa4-bb56-d3935a4fd482,NodeJS Certification,2026-08-16,False
+106,63c5a3cc-b054-4aa4-bb56-d3935a4fd482,Networking Certification,2026-09-04,False
+107,6bfcfc58-30f8-41cd-b767-df314e965c10,PyTorch Certification,2026-08-23,True
+108,6bfcfc58-30f8-41cd-b767-df314e965c10,DevOps Certification,2026-08-17,False
+109,6bfcfc58-30f8-41cd-b767-df314e965c10,Networking Certification,2026-08-14,True
+110,6bfcfc58-30f8-41cd-b767-df314e965c10,Data Analysis Certification,2026-08-13,True
+111,ae091761-8a5a-4fc0-90e7-f5d73cb69bed,Cybersecurity Certification,2025-01-03,True
+112,289e151a-826d-4eac-8c69-260804d724da,Machine Learning Certification,2025-04-13,False
+113,289e151a-826d-4eac-8c69-260804d724da,Deep Learning Certification,2026-07-04,False
+114,519816a0-2c28-49a8-9321-d2414fa347d0,Machine Learning Certification,2026-04-13,True
+115,519816a0-2c28-49a8-9321-d2414fa347d0,NodeJS Certification,2025-02-01,True
+116,519816a0-2c28-49a8-9321-d2414fa347d0,TensorFlow Certification,2025-09-23,True
+117,ee9c2313-96c8-426c-b591-0387c22691c2,PyTorch Certification,2026-05-01,True
+118,ee9c2313-96c8-426c-b591-0387c22691c2,Data Analysis Certification,2026-07-07,True
+119,e509d44a-01a4-430f-b149-3632292f4ffc,Docker Certification,2025-02-05,True
+120,bd95c951-730f-454b-8603-cca98db0103d,Docker Certification,2026-05-04,False
+121,bd95c951-730f-454b-8603-cca98db0103d,SQL Certification,2025-09-15,True
+122,bd95c951-730f-454b-8603-cca98db0103d,React Certification,2025-06-06,True
+123,20af8076-58b8-4b25-8439-33b788fa1f2d,Data Analysis Certification,2025-12-13,True
+124,20af8076-58b8-4b25-8439-33b788fa1f2d,React Certification,2026-01-13,True
+125,e6065b4e-9680-496b-b57f-66fa065aaec1,React Certification,2026-08-28,True
+126,59c6d0ed-3252-4528-b64e-39c0ee689f2c,Python Certification,2026-06-11,False
+127,59c6d0ed-3252-4528-b64e-39c0ee689f2c,Android Certification,2025-09-06,True
+128,59c6d0ed-3252-4528-b64e-39c0ee689f2c,Python Certification,2025-08-05,True
+129,59c6d0ed-3252-4528-b64e-39c0ee689f2c,TensorFlow Certification,2026-06-06,True
+130,1250b58c-8369-46e5-b411-6bf8ba64cadb,Data Analysis Certification,2026-09-04,False
+131,1250b58c-8369-46e5-b411-6bf8ba64cadb,Data Analysis Certification,2026-09-04,False
+132,1250b58c-8369-46e5-b411-6bf8ba64cadb,Machine Learning Certification,2026-09-04,True
+133,45ce6792-bc56-4063-a968-cee6e7aeb9e9,Deep Learning Certification,2026-03-28,True
+134,c7fc662f-9db6-4f96-acad-d6830cefe220,Python Certification,2024-06-07,True
+135,c7fc662f-9db6-4f96-acad-d6830cefe220,PyTorch Certification,2025-01-07,False
+136,c7fc662f-9db6-4f96-acad-d6830cefe220,Android Certification,2026-06-29,False
+137,c1bf6b25-1a7e-4646-ba36-8bf31af819af,NodeJS Certification,2025-11-23,True
+138,4fc1e81a-8b3e-4df3-b2c7-e19b0c7847e6,Data Analysis Certification,2026-02-16,True
+139,4fc1e81a-8b3e-4df3-b2c7-e19b0c7847e6,Android Certification,2026-05-23,False
+140,4fc1e81a-8b3e-4df3-b2c7-e19b0c7847e6,Cloud Certification,2026-02-23,False
+141,4fc1e81a-8b3e-4df3-b2c7-e19b0c7847e6,Python Certification,2026-04-17,True
+142,19f5fd40-cbb9-4437-89ca-843744f4dbea,React Certification,2025-08-12,True
+143,19f5fd40-cbb9-4437-89ca-843744f4dbea,NodeJS Certification,2025-09-19,True
+144,19f5fd40-cbb9-4437-89ca-843744f4dbea,Java Certification,2025-12-31,True
+145,19f5fd40-cbb9-4437-89ca-843744f4dbea,Android Certification,2025-07-21,True
+146,19f5fd40-cbb9-4437-89ca-843744f4dbea,SQL Certification,2026-07-24,True
+147,272a2566-137c-4b20-aabf-5155a7d63c03,PyTorch Certification,2024-11-24,True
+148,272a2566-137c-4b20-aabf-5155a7d63c03,Deep Learning Certification,2024-06-26,True
+149,dceb9cd9-6326-4779-9411-59cd0ae8be00,C++ Certification,2026-02-14,True
+150,dceb9cd9-6326-4779-9411-59cd0ae8be00,Python Certification,2025-10-21,False
+151,80985b5c-e8c9-4ea4-89b4-e295bfa050c3,Java Certification,2026-04-15,True
+152,80985b5c-e8c9-4ea4-89b4-e295bfa050c3,Machine Learning Certification,2026-09-01,False
+153,80985b5c-e8c9-4ea4-89b4-e295bfa050c3,C++ Certification,2025-12-24,False
+154,80985b5c-e8c9-4ea4-89b4-e295bfa050c3,Java Certification,2025-02-16,True
+155,1b286799-6376-44ad-bbf3-6f4c576634e3,SQL Certification,2026-06-28,True
+156,cf085eff-0574-4c2b-9886-d844cb6e04f2,Docker Certification,2026-03-30,True
+157,cf085eff-0574-4c2b-9886-d844cb6e04f2,Docker Certification,2026-04-22,True
+158,cf085eff-0574-4c2b-9886-d844cb6e04f2,Git Certification,2026-03-24,False
+159,cf085eff-0574-4c2b-9886-d844cb6e04f2,SQL Certification,2026-03-19,True
+160,ccfe57a0-ce32-4baa-8298-0e191641a661,Deep Learning Certification,2025-11-09,True
+161,ccfe57a0-ce32-4baa-8298-0e191641a661,Linux Certification,2023-06-14,False
+162,ccfe57a0-ce32-4baa-8298-0e191641a661,DevOps Certification,2026-08-27,False
+163,ccfe57a0-ce32-4baa-8298-0e191641a661,Git Certification,2023-09-09,True
+164,ccfe57a0-ce32-4baa-8298-0e191641a661,TensorFlow Certification,2024-05-29,True
+165,783312f9-da1e-40ed-896f-ee4f105c32a2,Python Certification,2025-01-25,True
+166,783312f9-da1e-40ed-896f-ee4f105c32a2,Cloud Certification,2026-04-08,False
+167,783312f9-da1e-40ed-896f-ee4f105c32a2,Android Certification,2025-06-04,True
+168,783312f9-da1e-40ed-896f-ee4f105c32a2,SQL Certification,2024-07-17,True
+169,830d2620-7473-4711-9703-804f42fdf0c9,Machine Learning Certification,2026-01-24,True
+170,830d2620-7473-4711-9703-804f42fdf0c9,TensorFlow Certification,2026-09-01,False
+171,830d2620-7473-4711-9703-804f42fdf0c9,DevOps Certification,2025-07-05,True
+172,830d2620-7473-4711-9703-804f42fdf0c9,Cloud Certification,2026-05-21,True
+173,b18b7539-469b-4ad1-94d9-938753e35684,Data Analysis Certification,2026-06-11,True
+174,b18b7539-469b-4ad1-94d9-938753e35684,Flutter Certification,2026-03-21,True
+175,ab58c707-37d2-435b-9417-aa826cd1609f,PyTorch Certification,2025-12-02,True
+176,ab58c707-37d2-435b-9417-aa826cd1609f,React Certification,2026-05-13,True
+177,ab58c707-37d2-435b-9417-aa826cd1609f,Git Certification,2025-12-22,True
+178,ab58c707-37d2-435b-9417-aa826cd1609f,Flutter Certification,2026-03-20,False
+179,c5c01e42-562a-416d-8c7d-daaa28508464,Docker Certification,2026-05-07,True
+180,c5c01e42-562a-416d-8c7d-daaa28508464,Linux Certification,2026-06-03,False
+181,c5c01e42-562a-416d-8c7d-daaa28508464,Networking Certification,2026-03-15,False
+182,f186c0dc-1c82-46cb-8afa-fd8d2d890157,DevOps Certification,2025-10-28,False
+183,f186c0dc-1c82-46cb-8afa-fd8d2d890157,Cybersecurity Certification,2026-04-18,True
+184,4232bb69-1337-4703-816a-c062c98a947e,Cloud Certification,2024-12-12,True
+185,4232bb69-1337-4703-816a-c062c98a947e,PyTorch Certification,2026-05-06,True
+186,4232bb69-1337-4703-816a-c062c98a947e,C++ Certification,2026-02-06,True
+187,379cd9a4-cc27-46e9-a777-dfafcead76c6,Machine Learning Certification,2025-05-31,True
+188,379cd9a4-cc27-46e9-a777-dfafcead76c6,Cloud Certification,2025-03-16,False
+189,379cd9a4-cc27-46e9-a777-dfafcead76c6,Android Certification,2023-09-06,True
+190,8d3deea3-648e-49ae-8d0b-e0438337834f,PyTorch Certification,2025-05-14,True
+191,8d3deea3-648e-49ae-8d0b-e0438337834f,Cybersecurity Certification,2026-01-26,True
+192,8d3deea3-648e-49ae-8d0b-e0438337834f,Flutter Certification,2025-09-27,True
+193,caf24791-d28f-45d2-a1ab-526bf901d41d,Deep Learning Certification,2025-06-30,False
+194,caf24791-d28f-45d2-a1ab-526bf901d41d,Deep Learning Certification,2026-01-24,False
+195,5ef8fb55-e87b-45aa-a8a8-d4edaa675aa9,SQL Certification,2025-07-05,True
+196,5ef8fb55-e87b-45aa-a8a8-d4edaa675aa9,Machine Learning Certification,2026-01-18,False
+197,5ef8fb55-e87b-45aa-a8a8-d4edaa675aa9,React Certification,2025-04-08,True
+198,5ef8fb55-e87b-45aa-a8a8-d4edaa675aa9,Data Analysis Certification,2026-08-15,True
+199,60428e0b-0e94-4a77-8d36-5abb1aff114b,Cybersecurity Certification,2023-05-10,False
+200,60428e0b-0e94-4a77-8d36-5abb1aff114b,Cybersecurity Certification,2024-01-01,True
+201,60428e0b-0e94-4a77-8d36-5abb1aff114b,Python Certification,2024-04-08,True
+202,60428e0b-0e94-4a77-8d36-5abb1aff114b,TensorFlow Certification,2025-06-21,True
+203,60428e0b-0e94-4a77-8d36-5abb1aff114b,Android Certification,2023-09-10,False
+204,e0a1b54c-5269-4ed6-9069-4e08e4e5f4fd,TensorFlow Certification,2024-03-23,False
+205,2b504875-3069-46dc-b7dc-a705bf4b52dd,Flutter Certification,2026-02-28,True
+206,2b504875-3069-46dc-b7dc-a705bf4b52dd,Data Analysis Certification,2026-04-05,False
+207,2b504875-3069-46dc-b7dc-a705bf4b52dd,Flutter Certification,2025-06-27,True
+208,2b504875-3069-46dc-b7dc-a705bf4b52dd,Data Analysis Certification,2025-04-16,True
+209,a9861f30-d8dd-42d5-9f57-da8c76ea479b,NodeJS Certification,2025-08-25,True
+210,a9861f30-d8dd-42d5-9f57-da8c76ea479b,TensorFlow Certification,2025-07-23,True
+211,b38af45e-dd71-49bb-8274-66becd6fb8de,Git Certification,2025-03-26,False
+212,4b3535f2-c602-42f4-b7fb-9376f6707737,PyTorch Certification,2024-07-01,True
+213,86f69bc1-fcbb-4d8d-854c-44464b135bc0,Data Analysis Certification,2025-02-19,False
+214,86f69bc1-fcbb-4d8d-854c-44464b135bc0,Linux Certification,2026-02-27,True
+215,86f69bc1-fcbb-4d8d-854c-44464b135bc0,SQL Certification,2023-11-16,False
+216,86f69bc1-fcbb-4d8d-854c-44464b135bc0,Cybersecurity Certification,2026-03-01,True
+217,86f69bc1-fcbb-4d8d-854c-44464b135bc0,Cloud Certification,2025-07-20,False
+218,1846068f-aef3-4e4f-8c03-4c7aebaae9fa,TensorFlow Certification,2025-04-19,True
+219,1846068f-aef3-4e4f-8c03-4c7aebaae9fa,SQL Certification,2025-07-30,True
+220,1846068f-aef3-4e4f-8c03-4c7aebaae9fa,Machine Learning Certification,2025-05-05,True
+221,1846068f-aef3-4e4f-8c03-4c7aebaae9fa,Linux Certification,2026-01-30,True
+222,7748fff9-dc9f-41d2-8e85-4931770378ce,Data Analysis Certification,2025-02-14,True
+223,7748fff9-dc9f-41d2-8e85-4931770378ce,Deep Learning Certification,2026-04-02,True
+224,7748fff9-dc9f-41d2-8e85-4931770378ce,Java Certification,2026-08-23,False
+225,7748fff9-dc9f-41d2-8e85-4931770378ce,TensorFlow Certification,2025-03-14,False
+226,7748fff9-dc9f-41d2-8e85-4931770378ce,Docker Certification,2025-12-07,False
+227,68281d88-26c4-4bae-9a08-580e968b7a1e,Git Certification,2026-03-26,True
+228,68281d88-26c4-4bae-9a08-580e968b7a1e,Cloud Certification,2026-03-12,True
+229,68281d88-26c4-4bae-9a08-580e968b7a1e,Cybersecurity Certification,2026-06-30,True
+230,d9e2f46e-a547-49d9-8e25-494f45eff135,PyTorch Certification,2025-09-02,True
+231,d9e2f46e-a547-49d9-8e25-494f45eff135,Java Certification,2025-08-17,True
+232,d9e2f46e-a547-49d9-8e25-494f45eff135,Cybersecurity Certification,2024-08-27,True
+233,434affe0-3f18-49dc-b906-eb31f9c8bc7c,Cybersecurity Certification,2025-02-17,True
+234,434affe0-3f18-49dc-b906-eb31f9c8bc7c,Cloud Certification,2025-07-14,False
+235,434affe0-3f18-49dc-b906-eb31f9c8bc7c,Java Certification,2023-10-21,True
+236,da8d642f-757b-4e64-8544-875e101d859b,Cloud Certification,2026-03-01,True
