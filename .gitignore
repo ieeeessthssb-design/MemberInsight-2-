@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Python
 .venv/
 __pycache__/
@@ -20,9 +19,8 @@ htmlcov/
 # AI agent tooling (local, not part of the project)
 .ai_instructions/
 .agents/
+.claude/
 AI.md
 knowledge.md
 ai_activity.log
-=======
-.venv
->>>>>>> cfa9eeb8189ac7ad6157d0634ef8b8ad5d62ea0c
+skills-lock.json
