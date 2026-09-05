@@ -15,7 +15,10 @@ import {
   AlertTriangle,
   Clock,
   Award,
-  LogOut
+  LogOut,
+  X,
+  Sparkles,
+  CalendarDays
 } from 'lucide-react';
 
 const YEAR_MAP = { '1A': '1st', '2A': '2nd', '3A': '3rd', '4A': '4th', '5A': 'Graduate' };
@@ -63,6 +66,45 @@ CompositionDonut.propTypes = {
   colors: PropTypes.arrayOf(PropTypes.string),
   size: PropTypes.number,
   stroke: PropTypes.number,
+};
+
+const REC_STYLES = {
+  certification: 'border-blue-100 bg-blue-50 text-blue-700',
+  events: 'border-emerald-100 bg-emerald-50 text-emerald-700',
+  reactivation: 'border-red-100 bg-red-50 text-red-700',
+};
+
+const fmtDate = (iso) =>
+  new Date(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
+function ScoreSparkline({ history, width = 220, height = 48 }) {
+  const scores = history.map((h) => h.score);
+  if (scores.length < 2) return null;
+  const stepX = (width - 8) / (scores.length - 1);
+  const points = scores.map((s, i) => {
+    const x = 4 + i * stepX;
+    const clamped = Math.min(Math.max(s, 0), 10);
+    const y = height - 4 - (clamped / 10) * (height - 8);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const d = points.map((p, i) => (i === 0 ? `M ${p}` : `L ${p}`)).join(' ');
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+      <path d={d} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+ScoreSparkline.propTypes = {
+  history: PropTypes.arrayOf(
+    PropTypes.shape({ score: PropTypes.number.isRequired })
+  ).isRequired,
+  width: PropTypes.number,
+  height: PropTypes.number,
 };
 
 function CompositionDonut({ data, colors = YEAR_COLORS, size = 150, stroke = 22 }) {
@@ -158,6 +200,13 @@ export default function App() {
   const [loginError, setLoginError] = useState(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
+  // ── Member profile drawer (Phase D) ─────────────────────────
+  const [profileMember, setProfileMember] = useState(null); // list row
+  const [profile, setProfile] = useState(null); // /profile payload
+  const [recommendations, setRecommendations] = useState([]);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState(null);
+
   const authHeaders = (t) => (t ? { Authorization: `Bearer ${t}` } : {});
 
   async function handleLogin(e) {
@@ -189,6 +238,37 @@ export default function App() {
     setStats(null);
     setIsLive(false);
     setApiStatus('offline');
+  }
+
+  async function openProfile(member) {
+    setProfileMember(member);
+    setProfile(null);
+    setRecommendations([]);
+    setProfileError(null);
+    setProfileLoading(true);
+    try {
+      const headers = authHeaders(token);
+      const [pRes, rRes] = await Promise.all([
+        fetch(`/api/v1/members/${member.id}/profile`, { headers }),
+        fetch(`/api/v1/members/${member.id}/recommendations`, { headers }),
+      ]);
+      if (!pRes.ok) throw new Error(`API error ${pRes.status}`);
+      const data = await pRes.json();
+      const recs = rRes.ok ? await rRes.json() : [];
+      setProfile(data);
+      setRecommendations(recs);
+    } catch {
+      setProfileError('Profile is unavailable right now (API offline).');
+    } finally {
+      setProfileLoading(false);
+    }
+  }
+
+  function closeProfile() {
+    setProfileMember(null);
+    setProfile(null);
+    setRecommendations([]);
+    setProfileError(null);
   }
 
   useEffect(() => {
@@ -757,7 +837,16 @@ export default function App() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {filteredMembers.length > 0 ? (
                   filteredMembers.map((member) => (
-                    <div key={member.id} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <div
+                      key={member.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openProfile(member)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') openProfile(member);
+                      }}
+                      className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 cursor-pointer hover:border-blue-300 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                    >
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center font-bold">
@@ -1008,6 +1097,146 @@ export default function App() {
         )}
 
       </main>
+
+      {/* 3. MEMBER PROFILE DRAWER (Phase D) */}
+      {profileMember && (
+        <>
+          <div className="fixed inset-0 bg-slate-900/30 z-30" onClick={closeProfile}></div>
+          <aside className="fixed inset-y-0 right-0 w-full sm:w-[440px] bg-white border-l border-slate-200 shadow-2xl z-40 overflow-y-auto">
+            <div className="sticky top-0 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between z-10">
+              <h3 className="font-bold text-slate-900">Member Profile</h3>
+              <button
+                onClick={closeProfile}
+                title="Close profile"
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              {profileLoading && (
+                <p className="text-sm text-slate-400">Loading profile…</p>
+              )}
+
+              {profileError && (
+                <p className="text-xs font-medium text-red-600 bg-red-50 rounded-lg px-3 py-2">{profileError}</p>
+              )}
+
+              {profile && (
+                <>
+                  {/* Identity */}
+                  <div className="flex items-start gap-3">
+                    <div className="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center font-bold">
+                      {`${profile.prenom} ${profile.nom}`.split(' ').map((n) => n[0]).join('')}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-slate-900">{profile.prenom} {profile.nom}</h4>
+                      <p className="text-xs text-slate-400">{profile.specialite} · {mapAnnee(profile.annee)} year</p>
+                      <div className="flex gap-2 mt-2">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${profile.is_active ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
+                          {profile.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">
+                          Score {profile.current_score != null ? profile.current_score : '—'}/10
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Recommendations */}
+                  <section className="space-y-2">
+                    <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                      <Sparkles size={12} /> Recommendations
+                    </h5>
+                    {recommendations.length > 0 ? (
+                      recommendations.map((rec, idx) => (
+                        <div
+                          key={idx}
+                          className={`text-xs leading-relaxed rounded-xl border px-3 py-2.5 ${REC_STYLES[rec.type] || 'border-slate-100 bg-slate-50 text-slate-600'}`}
+                        >
+                          {rec.message}
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-xs text-slate-400">No recommendations — this member is on track.</p>
+                    )}
+                  </section>
+
+                  {/* Skills */}
+                  <section className="space-y-2">
+                    <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Skills</h5>
+                    {profile.skills.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {profile.skills.map((s) => (
+                          <span key={s} className="text-xs bg-blue-50 text-blue-600 font-semibold px-2.5 py-1 rounded-lg">{s}</span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400">No skills recorded yet.</p>
+                    )}
+                  </section>
+
+                  {/* Certifications */}
+                  <section className="space-y-2">
+                    <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Certifications</h5>
+                    {profile.certifications.length > 0 ? (
+                      profile.certifications.map((c) => (
+                        <div key={c.id} className="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
+                          <span className="font-semibold text-slate-700 truncate pr-2">{c.nom}</span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${c.validee ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
+                            {c.validee ? 'Validated' : 'Pending'}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-xs text-slate-400">No certifications yet.</p>
+                    )}
+                  </section>
+
+                  {/* Events */}
+                  <section className="space-y-2">
+                    <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                      <CalendarDays size={12} /> Events
+                    </h5>
+                    {profile.participations.length > 0 ? (
+                      profile.participations.map((p) => (
+                        <div key={`${p.event_id}-${p.date}`} className="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-700 truncate">{p.event_title}</p>
+                            <p className="text-[10px] text-slate-400">{fmtDate(p.date)}</p>
+                          </div>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 whitespace-nowrap">{p.role}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-xs text-slate-400">No event participation yet.</p>
+                    )}
+                  </section>
+
+                  {/* Score history */}
+                  <section className="space-y-2">
+                    <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                      <TrendingUp size={12} /> Score history
+                    </h5>
+                    {profile.score_history.length > 0 ? (
+                      <div className="bg-slate-50 rounded-xl px-3 py-3">
+                        <ScoreSparkline history={profile.score_history} />
+                        <div className="flex justify-between text-[10px] text-slate-400 mt-1">
+                          <span>{fmtDate(profile.score_history[0].date_calcul)}</span>
+                          <span>{fmtDate(profile.score_history[profile.score_history.length - 1].date_calcul)}</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400">No score computed yet.</p>
+                    )}
+                  </section>
+                </>
+              )}
+            </div>
+          </aside>
+        </>
+      )}
 
     </div>
   );

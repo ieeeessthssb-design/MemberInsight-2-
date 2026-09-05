@@ -64,6 +64,8 @@ Open **http://localhost:8000/docs** for interactive Swagger UI.
 | `GET` | `/api/v1/members/{id}/skills` | Get member's skills |
 | `GET` | `/api/v1/members/{id}/certifications` | Get member's certifications |
 | `GET` | `/api/v1/members/{id}/scores` | Get member's engagement scores |
+| `GET` | `/api/v1/members/{id}/profile` | Full profile aggregate (identity, skills, certifications, participations, score history) |
+| `GET` | `/api/v1/members/{id}/recommendations` | Rule-based suggestions for the member (certification, events, reactivation) |
 
 ### Skills
 
@@ -142,7 +144,7 @@ All member-data routes (`/members*`, `/skills*`, `/certifications*`, `/events*`,
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/v1/stats/dashboard` | Aggregated data for the dashboard: KPIs (totals, active/inactive, average engagement, at-risk count), member growth over 14 months, monthly activity trend over 12 months, score distribution in 5 bands (0-2 … 8-10), 12-week participation heatmap, and top-10 members by engagement score |
+| `GET` | `/api/v1/stats/dashboard` | Aggregated data for the dashboard: KPIs, member growth (14m), monthly trend (12m), score distribution (5 bands), heatmap (12w), top-10 members, plus Phase C composition — members by year (1A-5A), by specialty, and top-10 skills |
 
 Note: `engagement_scores` keeps a score **history** (a row per recalculation, `date_calcul`), so score-based metrics use each member's **latest** score. Scores follow the official **0-10** barème (`src/datascience_partie/scoring.py`). Monthly activity and the heatmap come from participation dates. "At risk" = latest score < 4.
 

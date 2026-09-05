@@ -14,7 +14,13 @@ function jsonResponse(body, status = 200) {
 
 const OFFICER = { id: 'o1', email: 'admin@mi.local', nom: 'Aziz', role: 'admin' };
 
-function mockBackend({ stats = true, members = [], dashboardOverrides = {} } = {}) {
+function mockBackend({
+  stats = true,
+  members = [],
+  dashboardOverrides = {},
+  profile = null,
+  recommendations = [],
+} = {}) {
   return vi.fn(async (url, opts = {}) => {
     const auth = opts.headers?.Authorization || '';
     if (url.includes('/auth/login')) {
@@ -31,6 +37,11 @@ function mockBackend({ stats = true, members = [], dashboardOverrides = {} } = {
     if (auth !== 'Bearer tok-123') {
       return jsonResponse({ detail: 'Not authenticated' }, 401);
     }
+    if (url.includes('/profile')) {
+      if (!profile) return jsonResponse({ detail: 'profile unavailable' }, 500);
+      return jsonResponse(profile);
+    }
+    if (url.includes('/recommendations')) return jsonResponse(recommendations);
     if (url.includes('/members')) return jsonResponse(members);
     if (url.includes('/engagement-scores')) return jsonResponse([]);
     if (url.includes('/stats/dashboard')) {
@@ -220,5 +231,125 @@ describe('Dashboard composition charts (Phase C)', () => {
     expect(await screen.findByText('Members by Year')).toBeInTheDocument();
     expect(screen.getByText('Python')).toBeInTheDocument();
     expect(screen.getByText('41')).toBeInTheDocument();
+  });
+});
+
+describe('Member profile drawer (Phase D)', () => {
+  const SARA = {
+    id: 'm1',
+    prenom: 'Sara',
+    nom: 'Mansouri',
+    specialite: 'AI',
+    annee: '2A',
+    is_active: true,
+  };
+
+  const LIVE_PROFILE = {
+    id: 'm1',
+    prenom: 'Sara',
+    nom: 'Mansouri',
+    email: 'sara@test.com',
+    annee: '2A',
+    specialite: 'AI',
+    date_adhesion: '2025-01-15',
+    is_active: true,
+    skills: ['Python', 'React'],
+    certifications: [
+      {
+        id: 1,
+        nom: 'IEEE AI Certification',
+        date_obtention: '2025-06-01',
+        validee: true,
+      },
+    ],
+    participations: [
+      {
+        event_id: 1,
+        event_title: 'AI Workshop',
+        event_type: 'Workshop',
+        role: 'Attendee',
+        date: '2026-07-01T00:00:00',
+      },
+    ],
+    current_score: 7.4,
+    score_history: [
+      { score: 5.0, date_calcul: '2026-06-01T10:00:00' },
+      { score: 7.4, date_calcul: '2026-08-01T10:00:00' },
+    ],
+  };
+
+  const LIVE_RECS = [
+    {
+      type: 'events',
+      message: 'Only 1 event(s) attended so far — upcoming events to join: Hackathon.',
+    },
+  ];
+
+  async function openSaraProfile(user) {
+    await user.click(screen.getByRole('button', { name: 'Members' }));
+    await user.click(await screen.findByText(/sara mansouri/i));
+  }
+
+  it('opens the drawer with live profile data when clicking a member', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockBackend({
+        members: [SARA],
+        profile: LIVE_PROFILE,
+        recommendations: LIVE_RECS,
+      })
+    );
+    render(<App />);
+
+    const user = userEvent.setup();
+    await login(user);
+    await openSaraProfile(user);
+
+    // Drawer renders every profile block from live data.
+    expect(await screen.findByText('IEEE AI Certification')).toBeInTheDocument();
+    expect(screen.getByText('Validated')).toBeInTheDocument();
+    expect(screen.getByText('AI Workshop')).toBeInTheDocument();
+    expect(screen.getByText('Attendee')).toBeInTheDocument();
+    expect(screen.getByText('Score 7.4/10')).toBeInTheDocument();
+    expect(
+      screen.getByText(/upcoming events to join: hackathon/i)
+    ).toBeInTheDocument();
+  });
+
+  it('shows an error state when the profile API is unavailable', async () => {
+    vi.stubGlobal('fetch', mockBackend({ members: [SARA] })); // profile -> 500
+    render(<App />);
+
+    const user = userEvent.setup();
+    await login(user);
+    await openSaraProfile(user);
+
+    expect(
+      await screen.findByText(/profile is unavailable right now/i)
+    ).toBeInTheDocument();
+  });
+
+  it('closes the drawer with the close button', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockBackend({
+        members: [SARA],
+        profile: LIVE_PROFILE,
+        recommendations: LIVE_RECS,
+      })
+    );
+    render(<App />);
+
+    const user = userEvent.setup();
+    await login(user);
+    await openSaraProfile(user);
+    expect(await screen.findByText('IEEE AI Certification')).toBeInTheDocument();
+
+    await user.click(screen.getByTitle(/close profile/i));
+    expect(
+      screen.queryByText('IEEE AI Certification')
+    ).not.toBeInTheDocument();
+    // Back on the members list.
+    expect(screen.getByText(/sara mansouri/i)).toBeInTheDocument();
   });
 });
