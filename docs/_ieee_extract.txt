@@ -1,0 +1,188 @@
+MemberInsight -- Modélisation UML                                             IEEE ESSTHS SB
+
+                   MemberInsight
+
+Modélisation UML -- Flux de données, Types de données & Processus
+                                             d'analyse
+
+                          Projet 3 -- IEEE ESSTHS Programme Technique Estival 2026
+
+Introduction
+
+Ce document complète la charte de projet en détaillant, sous forme de diagrammes UML, (1) le modèle de
+données du projet (diagramme de classes), (2) le flux de données à travers les couches de l'architecture, et
+(3) une vue d'ensemble du processus d'analyse (diagramme d'activités). Ces trois vues doivent être lues
+ensemble : le diagramme de classes définit ce qui est stocké, le flux de données montre où transitent les
+données, et le diagramme d'activités montre comment elles sont transformées en informations exploitables
+sur le dashboard.
+
+1 Diagramme de classes UML -- Types de données
+
+Le modèle ci-dessous n'est pas fourni tel quel dans le cahier des charges : il est dérivé du périmètre
+fonctionnel du Projet 3 (profil membre, score d'engagement, recherche/filtrage). EngagementScore est
+traité comme une entité dérivée (calculée), non saisie manuellement, ce qui permet de conserver un
+historique des scores dans le temps.
+
+                                   Member
+
+                                   + id: UUID
+
+                                   + nom: str
+
+                                   1 + prenom: str        11
+
+                                   + email: str
+
+                                   + annee: Enum
+
+                                   + specialite: Enum
+
+                                   + date_adhesion: date
+
+                                   + is_active: bool
+
+                                           1*
+
+         *                  *                    *                     *                   *
+
+Skill       Certification          Event                  TravelGrant         Engagement
+                                                          Application         Score
++ id: int   + id: int              + id: int
++ nom: str  + member_id: FK        + titre: str           + id: int           + member_id: FK
+            + nom: str             + date: date           + member_id: FK     + score: float
+            + date_obtention:      + type: Enum           + date_soumission:  + date_calcul: da-
+            date                                          date                tetime
+            + validee: bool                               + statut: Enum      + details: JSON
+
+                                   EventParticipation
+
+                                   + role: Enum
+                                   + date: datetime
+
+Notes de modélisation
+
+· Member ­ Skill (1..* ) est une relation plusieurs-à-plusieurs stockée via une table de jointure
+   member_skills (non représentée pour lisibilité), ce qui permet l'histogramme des compétences les
+   plus représentées.
+
+· Member ­ Event passe par la classe d'association EventParticipation, qui porte l'attribut role
+   (participant / comité d'organisation) déterminant la pondération du score (+1 ou +2 points).
+
+                                               1
+MemberInsight -- Modélisation UML     IEEE ESSTHS SB
+
+· EngagementScore est calculée, jamais saisie : elle est régénérée à partir de Certification, EventParticipation
+   TravelGrantApplication et de l'ancienneté (date_adhesion), selon le barème du cahier des charges.
+
+                                   2
+MemberInsight -- Modélisation UML                                                      IEEE ESSTHS SB
+
+2 Diagramme de flux de données
+
+Le flux ci-dessous suit une donnée depuis sa source jusqu'à son affichage sur le dashboard, à travers les
+quatre couches de l'architecture (cf. cahier des charges : Python/Pandas, FastAPI, PostgreSQL, React).
+
+   Données brutes                                       Données synthétiques
+    (profils, événe-                                      (si données réelles
+ments, certifications,                                       indisponibles)
+  candidatures TG)
+
+                                    Nettoyage
+                                   & validation
+
+                                     (Pandas)
+
+                                     Agrégation & fea-
+                                       ture engineering
+                                   (compétences, ancien-
+                                    neté, participations)
+
+                                   Moteur de scoring
+                                        (règles mé-
+
+                                    tier -- barème)
+
+                                                 écriture
+
+                                       PostgreSQL
+                                    (tables + Enga-
+
+                                      gementScore
+                                      mis en cache)
+
+                                                 lecture sécurisée
+
+                                      API FastAPI
+                                         /members
+
+                                    /scores /stats
+                                     (RBAC -- offi-
+                                   cers uniquement)
+
+    Dashboard                      Recherche & filtres               Export CSV
+(graphiques, vue                       combinables                  (résultat filtré)
+
+   d'ensemble)
+
+Points clés du flux
+
+· Le score d'engagement est calculé côté Python (notebooks / job planifié), puis mis en cache
+   dans PostgreSQL -- il n'est jamais recalculé à la volée sur chaque requête API, ce qui permet le filtrage
+   instantané (ex. : score > 7/10 ).
+
+· L'API est le seul point d'accès à la base pour le frontend : le RBAC y est appliqué, garantissant
+   que seuls les officers consultent les données membres.
+
+· Le frontend consomme la même API pour les trois usages (dashboard, recherche, export) -- aucune
+   logique de calcul ne doit exister côté React.
+
+                                   3
+MemberInsight -- Modélisation UML                                 IEEE ESSTHS SB
+
+3 Vue d'ensemble du processus d'analyse (diagramme d'activités)
+
+Ce diagramme d'activités présente le déroulement du processus d'analyse de bout en bout, organisé par
+couloir (swimlane) selon la couche responsable.
+
+     Données & Pipeline (Python/Pandas)  API (FastAPI)            Dashboard (React)
+
+     Ingérer profils, événe-
+      ments, certifications
+
+         Nettoyer & vali-
+         der les données
+
+     Calculer le score d'en-
+       gagement (barème)
+
+     Score
+
+non  modifié
+
+     depuis
+
+     dernier
+
+     calcul ?
+
+                    oui                  Vérifier le rôle (RBAC)        Générer graphiques
+                                                                          & fiche membre
+       Mettre à jour le                     Exposer /members
+     cache (PostgreSQL)                       /scores /stats      Appliquer recherche / filtres
+
+                                                                   Afficher recommandations
+
+Lecture du diagramme
+
+· Le point de décision ("score modifié ?") illustre pourquoi le score est mis en cache plutôt que recalculé
+   à chaque appel API : seul un changement de données en amont déclenche une réécriture.
+
+· Le couloir API agit comme une frontière de sécurité : aucune donnée membre ne quitte cette couche
+   sans vérification du rôle (RBAC), qu'il s'agisse du dashboard, de la recherche ou de l'export.
+
+· Le couloir Dashboard est délibérément le dernier de la chaîne : il ne fait que consommer et afficher,
+   sans logique de calcul propre, ce qui garantit la cohérence entre les trois usages (vue d'ensemble,
+   recherche, export).
+
+                                         4
+

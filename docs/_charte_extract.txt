@@ -1,0 +1,282 @@
+                   MemberInsight
+
+Charte de Projet  Méthodologie & Répartition des Tâches
+
+      Projet 3  IEEE ESSTHS Programme Technique Estival 2026
+
+         Version 1.0  Planning compressé (4 semaines actives + 2 semaines de marge)
+                                                       Démarrage : lundi 20 juillet 2026
+
+    Document préparé pour le suivi du projet  Responsable Sécurité & Data Science
+MemberInsight  Charte de Projet                                           IEEE ESSTHS SB
+
+1 Introduction
+
+Ce document décrit la méthodologie de travail et la répartition des tâches retenues pour le projet
+MemberInsight, dans le cadre du programme technique estival IEEE ESSTHS. Le planning initial de
+6 semaines a été volontairement compressé à 4 semaines de développement actif, suivies de 2 semaines
+de marge de sécurité (durcissement + tampon), an de réduire le risque de retard avant la soutenance
+de septembre 2026.
+
+       L'équipe compte 5 membres. La répartition des tâches est conçue selon deux principes : (1) aligne-
+ment strict avec les cérémonies Scrum (Sprint Planning toutes les deux semaines), et (2) séparation
+des responsabilités par dossier de code, an de minimiser les conits Git lors des fusions (merges).
+
+2 Méthodologie
+
+La méthodologie retenue est un Scrum modié à deux sprints de deux semaines, suivi d'une semaine
+de durcissement (sécurité, performance) et d'une semaine tampon non planiée à l'avance, réservée
+à l'absorption des retards, aux corrections nales et à la préparation de la soutenance.
+
+                Figure 1: Vue d'ensemble de la méthodologie (6 semaines)
+
+2.1 Cérémonies
+Lundi (Semaines 1 et 3)  Sprint Planning 
+                                           : découpage des objectifs du sprint en tâches
+
+concrètes (cartes Jira/Trello), chaque membre prend des tâches correspondant à son domaine
+
+jusqu'à saturation de sa capacité.
+
+Quotidien  Standup 15 min           : Qu'ai-je fait hier ? Que vais-je faire aujourd'hui ? Suis-je blo-
+
+qué ? Le lead Sécurité/Data Science a la responsabilité particulière de débloquer le Frontend/Data
+
+Viz s'ils attendent des données.
+
+Vendredi (Semaine 2)    Sprint Review + Rétrospective du Sprint 1.
+
+Vendredi (Semaine 4)    Sprint Review + Rétrospective du Sprint 2, combinée avec le point
+
+d'étape (mid-term check ) exigé par le cahier des charges.
+
+Hebdomadaire     réunion de suivi avec le superviseur (30 min, obligatoire selon le cahier des
+
+charges).
+
+2.2 Principe de réduction des conits Git
+
+Chaque rôle possède un ensemble de dossiers qu'il est seul à modier directement, ainsi qu'un préxe
+de branche dédié. Les demandes de changement en dehors de son périmètre passent par une Pull
+Request plutôt que par une modication directe.
+
+                                   1
+MemberInsight  Charte de Projet  IEEE ESSTHS SB
+
+                                          Figure 2: Répartition des rôles et propriété des dossiers
+
+                        Figure 3: Workow de branches Git (feature  dev  main)
+ Contrat d'API publié dès les premiers jours du Sprint 1, pour permettre au Frontend et au Data
+
+    Viz de travailler en parallèle du Backend.
+
+ Pull Requests petites et fréquentes (tous les 12 jours), jamais un unique gros commit en n de
+
+    sprint.
+
+ Un formatteur/linter partagé (black pour Python, prettier pour JS) pour éliminer les faux conits
+
+    de mise en forme.
+
+ La branche main reste toujours démontrable  seul le lead Backend fusionne dev vers main, après
+
+    un test de fumée (smoke test).
+
+                                   2
+MemberInsight  Charte de Projet                                              IEEE ESSTHS SB
+
+3 Rôles et responsabilités
+Sécurité et Data Science Votre rôle combine
+                                             : chirement de la base de données, authentication
+
+JWT, contrôle d'accès basé sur les rôles (RBAC), calcul du score d'engagement, et audit de sécurité
+
+nal. Ce rôle est le seul point de dépendance critique du projet ; pour limiter ce risque, le QA est
+
+associé aux tâches de sécurité dès le Sprint 1, et non uniquement lors de l'audit nal.
+
+Rôle               Dossiers possédés GBritanche Angle mort à surveiller
+
+Vous  Sécurité     notebooks/,                  feature/ds-* Point de dépendance cri-
+& Data Science     backend/security/,
+                   backend/scoring.py                                          tique  pairing avec QA
+Backend   Engi-    backend/models/,                                            dès S1
+neer               backend/routes/,
+                   infra/                       feature/api-* Déploiement à initier tôt,
+Frontend Devel-    frontend/src/pages/,
+oper               frontend/src/state/                                         pas en semaine 5
+Data Viz Special-  frontend/src/
+ist                components/charts/           feature/fe-* Dépend du contrat d'API
+QA Tester          tests/,
+                   security-reports/                                           publié en S1
+
+                                                feature/viz-* Dépend des endpoints back-
+
+                                                                               end en S2
+
+                                                feature/qa-* Charge de sécurité élevée
+
+                                                                               sur 3 des 4 semaines actives
+
+4 Répartition des tâches par période
+
+4.1 Sprint 1  Semaines 12 : Socle sécurisé (Walking Skeleton)
+
+Rôle      Tâche                              Dépend de     Livrable          Fin
+
+Vous      Chirement DB, JWT,                               Auth + score      29 juil.
+                                                           basique
+Backend   conception RBAC, score                                             02 août
+                                                           API scaold +
+Frontend  de base                            Contrat API   staging live      02 août
+Data Viz                                     (J+2)                           02 août
+QA        Schéma     DB,         rout-                     UI auth           02 août
+
+          ing API, déploiement               Vous (schéma  2-3 charts sta-
+                                             auth)         tiques
+          staging minimal                                  Tests + check-
+                                                           list
+          Shell app, login/register
+
+          (contrat API mocké)
+
+          Choix                  librairie,
+
+          graphiques mockés
+
+          Framework de tests,
+
+          tests auth, checklist
+
+          sécurité (pairing)
+
+4.2 Sprint 2  Semaines 34 : Intégration & RBAC
+
+Rôle      Tâche                              Dépend de     Livrable          Fin
+
+Vous      Pipeline complet du                Sprint 1      Scoring        +  16 août
+
+Backend   score, RBAC appliqué,                            RBAC actifs       16 août
+
+          scan vulnérabilités
+
+          Endpoints              sécurisés   Vous  (scor-  API sécurisée
+                                             ing)
+          /members               /scores
+          /stats
+
+                                             3
+MemberInsight  Charte de Projet                                           IEEE ESSTHS SB
+
+Rôle      Tâche                           Dépend de      Livrable         Fin
+
+Frontend  Intégration            API,     Backend        Dashboard con-   16 août
+                                          (endpoints)    necté
+Data Viz  recherche/ltres,        ex-                                     16 août
+QA                                        Backend        Charts live      16 août
+Toute     port CSV                        (endpoints)                     16 août
+l'équipe                                  Backend +      Rapport de scan
+          Connexion              données  Vous
+                                          Sprint 2 com-  Démo intermé-
+          réelles aux graphiques          plet           diaire
+
+          Tests d'intégration, dry-
+
+          run checklist sécurité
+
+           Mid-term check (re-
+
+          vue superviseur)
+
+4.3 Semaine 5  Durcissement
+
+Rôle      Tâche                              Dépend de Livrable Fin
+
+Vous      Optimisation requêtes, Sprint 2                Rapport d'audit 23 août
+
+Backend   edge cases, audit sécurité
+
+Frontend  nal
+Data Viz
+QA        Dockerisation                      Staging déjà Conteneurs      23 août
+
+                                             actif       prêts
+
+          / États loading/erreur, cor-                   UI polie         23 août
+
+          rections responsive
+
+          Pentest-lite           (checklist Audit        de Rapport       23 août
+
+          OWASP), tests de régres- Vous                  pentest-lite
+
+          sion
+
+4.4 Semaine 6  Tampon (marge de sécurité)
+
+Aucune nouvelle fonctionnalité n'est planiée cette semaine. Elle absorbe les retards des semaines
+précédentes et couvre :
+
+ Corrections suite aux résultats du pentest-lite
+ Rédaction nale du rapport de stage (format PFE)
+ Préparation et répétition du pitch + démo live (au moins deux répétitions complètes)
+
+       Si le planning précédent s'est déroulé sans accroc, cette semaine peut être utilisée pour reprendre
+une fonctionnalité bonus reportée (ex. rapports PDF automatiques), plutôt que d'entamer un nouveau
+chantier risqué.
+
+                                          4
+MemberInsight  Charte de Projet                                   IEEE ESSTHS SB
+
+5 Risques identiés et mitigations
+
+# Risque          Impact Mitigation                               Responsable
+
+1  Point de dépen- Blocage          en QA associé dès S1 sur la Vous + QA
+
+   dance unique sur cascade            sécurité
+
+   Sécurité/Data
+
+   Science
+
+2  RBAC et intégra- Rework si con- Endpoints role-aware Backend
+
+   tion API dans le it                 dès S1 avec règles per-
+
+   même sprint                         missives
+
+3  QA en forte charge Épuisement,      Vérier la soutenabilité Lead / QA
+
+   sécurité sur 3 se- retards          avec le QA avant valida-
+
+   maines/4                            tion du plan
+
+4  Pentest en n de Failles          non Pentest en semaine 5, QA
+
+   planning sans marge corrigées       corrections en semaine 6
+
+   de correction
+
+5  Déploiement    re- Échecs        de Déploiement   staging Backend
+
+   poussé en n de dernière             dès le Sprint 1, redé-
+
+   pro jet        minute               ploiement continu
+
+6  Attentes       irréal- Livrable     Cadrer comme checklist QA + Vous
+
+   istes sur le pentest surestimé      de vulnérabilités, pas un
+
+   (compétence    non dans le rap- pentest professionnel
+
+   acquise)       port
+
+6 Annexe
+
+Le diagramme de Gantt détaillé (tâches, responsables, dates de début et de n) est fourni séparément
+
+dans le chier MemberInsight_Gantt.png / MemberInsight_Gantt.pdf, joint à ce document.
+
+                                    5
+
