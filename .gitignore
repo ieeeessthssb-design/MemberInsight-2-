@@ -16,6 +16,14 @@ htmlcov/
 # Logs
 *.log
 
+# LaTeX build artifacts
+*.aux
+*.lot
+*.lof
+*.toc
+*.out
+*.synctex.gz
+
 # AI agent tooling (local, not part of the project)
 .ai_instructions/
 .agents/
