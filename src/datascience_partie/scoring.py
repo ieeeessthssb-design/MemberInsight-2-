@@ -65,8 +65,8 @@ def compute_scores(
     certifications : DataFrame with columns ``member_id``, ``validee``,
         ``date_obtention``.
     applications : DataFrame with columns ``member_id``, ``date_soumission``.
-    ref_date : evaluation date (default: now). Rows dated after ``ref_date``
-        are ignored.
+    ref_date : evaluation date (default: now). Rows dated after the
+        reference *date* are ignored (time-of-day is not considered).
 
     Returns
     -------
@@ -74,7 +74,11 @@ def compute_scores(
     (one row per member, sorted by member_id).
     """
     ref = _as_timestamp(ref_date or datetime.now())
-    window_start = ref - pd.Timedelta(days=INACTIVITY_WINDOW_DAYS)
+    # "Dated on or before the reference date" is a *date* comparison: a
+    # participation logged today at 10:00 must count even if the score is
+    # recomputed at 08:00. Compare against the end of the reference day.
+    ref_cmp = ref.normalize() + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1)
+    window_start = ref_cmp - pd.Timedelta(days=INACTIVITY_WINDOW_DAYS)
 
     members = members.copy()
     # errors="coerce": malformed dates become NaT and are ignored by the
@@ -89,7 +93,7 @@ def compute_scores(
     # Participation points (+1 per event, +2 as organizer).
     parts = participations.copy()
     parts["date"] = pd.to_datetime(parts["date"], errors="coerce")
-    past_parts = parts[parts["date"] <= ref]
+    past_parts = parts[parts["date"] <= ref_cmp]
     if past_parts.empty:
         part_points = pd.DataFrame(
             {"member_id": pd.Series(dtype=str), "points": pd.Series(dtype=float)}
@@ -116,7 +120,7 @@ def compute_scores(
     )
     validated = certs[
         (certs["validee"] == True)  # noqa: E712
-        & (certs["date_obtention"] <= ref)
+        & (certs["date_obtention"] <= ref_cmp)
     ]
     if validated.empty:
         cert_points = pd.DataFrame(
@@ -142,7 +146,7 @@ def compute_scores(
     apps["date_soumission"] = pd.to_datetime(
         apps["date_soumission"], errors="coerce"
     )
-    past_apps = apps[apps["date_soumission"] <= ref]
+    past_apps = apps[apps["date_soumission"] <= ref_cmp]
     if past_apps.empty:
         app_points = pd.DataFrame(
             {"member_id": pd.Series(dtype=str), "points": pd.Series(dtype=float)}

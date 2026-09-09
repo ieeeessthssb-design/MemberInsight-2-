@@ -2,7 +2,11 @@ from faker import Faker
 import pandas as pd
 import random
 import uuid
+import os
 from datetime import datetime, time
+
+# Write outputs next to this script, regardless of the caller's cwd.
+_OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Deterministic seeds -> reproducible datasets (see scoring/notebooks).
 random.seed(42)
@@ -20,7 +24,7 @@ NB_EVENTS = 15
 # Enums
 # -----------------------------
 ANNEES = [
-    "1A", "2A", "3A", "4A", "5A"
+    "1A", "2A", "3A", "5A"  # 1st, 2nd, 3rd, Graduate (no 4th year in the branch)
 ]
 
 SPECIALITES = [
@@ -256,19 +260,19 @@ member_skill_df = pd.DataFrame(member_skill)
 # -----------------------------
 # Export CSV
 # -----------------------------
-members_df.to_csv("members.csv", index=False)
+members_df.to_csv(os.path.join(_OUT_DIR, "members.csv"), index=False)
 
-skills_df.to_csv("skills.csv", index=False)
+skills_df.to_csv(os.path.join(_OUT_DIR, "skills.csv"), index=False)
 
-member_skill_df.to_csv("member_skill.csv", index=False)
+member_skill_df.to_csv(os.path.join(_OUT_DIR, "member_skill.csv"), index=False)
 
-certifications_df.to_csv("certifications.csv", index=False)
+certifications_df.to_csv(os.path.join(_OUT_DIR, "certifications.csv"), index=False)
 
-events_df.to_csv("events.csv", index=False)
+events_df.to_csv(os.path.join(_OUT_DIR, "events.csv"), index=False)
 
-participations_df.to_csv("event_participation.csv", index=False)
+participations_df.to_csv(os.path.join(_OUT_DIR, "event_participation.csv"), index=False)
 
-applications_df.to_csv("travel_grant_applications.csv", index=False)
+applications_df.to_csv(os.path.join(_OUT_DIR, "travel_grant_applications.csv"), index=False)
 
 print("Tous les fichiers CSV ont ete generes avec succes.")
 print("Run `python -m src.datascience_partie.scoring` to compute engagement scores.")
