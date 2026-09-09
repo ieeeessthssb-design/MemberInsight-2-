@@ -12,6 +12,7 @@ Usage (from the repo root):
 """
 
 import asyncio
+import re
 
 from sqlalchemy import select, text
 
@@ -21,8 +22,37 @@ import src.api.models  # noqa: F401 — populates Base.metadata
 from src.api.models import Officer
 from src.api.security import hash_password
 
+# Placeholders used in docs/DEPLOYMENT.md examples and render.yaml comments.
+_PLACEHOLDER_PATTERNS = (
+    r"//user:PASSWORD@",
+    r"//USER:PASSWORD@",
+    r"//user:pass@",
+    r"//user:\*\*\*@",
+    r"@ep-x{3,}",  # ep-xxx / ep-xxxx placeholder hosts
+)
+
+
+def guard_placeholder_url(url: str) -> None:
+    """Fail fast when DATABASE_URL still contains documentation placeholders.
+
+    Without this, asyncpg reports a bare ``InvalidPasswordError`` for the
+    placeholder username and the root cause (template pasted literally) is
+    not obvious from the deploy log.
+    """
+    for pattern in _PLACEHOLDER_PATTERNS:
+        if re.search(pattern, url):
+            raise RuntimeError(
+                "DATABASE_URL still contains a documentation placeholder "
+                f"(matched /{pattern}/). Copy the real connection string from "
+                "the Neon Dashboard (Project → Connection Details), keep the "
+                "postgresql+asyncpg:// prefix and ?sslmode=require, then set "
+                "it in Render → Environment → DATABASE_URL and redeploy."
+            )
+
 
 async def init_db() -> None:
+    guard_placeholder_url(get_settings().DATABASE_URL)
+
     # 1. Schema — create missing tables from the ORM models.
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
