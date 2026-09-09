@@ -1,45 +1,23 @@
-# ── Version control ──────────────────────────────
+# Keep the build context small (faster uploads to Render)
 .git
-.gitignore
-
-# ── Python artifacts ─────────────────────────────
+.github
+.venv
+venv
 __pycache__
+**/__pycache__
 *.pyc
-*.pyo
 .pytest_cache
 .coverage
-coverage.json
-htmlcov/
-*.egg-info
-dist/
-build/
-
-# ── Virtual environments ─────────────────────────
-.venv
-venv/
-
-# ── IDE & editor ─────────────────────────────────
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# ── Test & docs ──────────────────────────────────
-tests/
-docs/
-*.md
-!src/api/README.md
-
-# ── CI/CD ────────────────────────────────────────
-.github/
-
-# ── Data science files (not needed in API) ───────
-src/datascience_partie/
-
-# ── Frontend (not needed in API image) ───────────
-src/frontend/
+htmlcov
+docs
+notebooks
+tests
 node_modules
-
-# ── Generated files ──────────────────────────────
-ai_activity.log
-generate_master_requirements.py
+src/frontend/dist
+src/frontend/node_modules
+.env
+.env.*
+*.log
+.ai_instructions
+.agents
+.claude

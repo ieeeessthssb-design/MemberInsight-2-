@@ -1,0 +1,62 @@
+\chapter*{Conclusion générale}
+\addcontentsline{toc}{chapter}{Conclusion générale}
+\markboth{Conclusion générale}{}
+
+Ce projet de fin d'études a conduit, en huit semaines, à la réalisation
+complète de \project{} : une plateforme d'analyse réservée aux officers de
+la branche IEEE ESSTHS, qui transforme des données membres dispersées en
+indicateurs décisionnels fiables, explicables et sécurisés.
+
+\section*{Bilan des réalisations}
+
+\begin{itemize}
+  \item \textbf{Data science} : un pipeline Python reproductible
+        (générateur de données cohérent, notebooks exécutés de bout en bout)
+        implémente le barème officiel du score d'engagement 0--10 et une
+        couche analytique approfondie : cinq vecteurs explicables, segmentation
+        k-means en quatre profils actionnables et modèle d'attrition
+        (AUC 0{,}694) --- le tout validé statistiquement (robustesse des
+        poids $\rho \geq 0{,}9987$, résolution de la compression au plafond
+        : 19 $\to$ 72 valeurs distinctes) ;
+  \item \textbf{Ingénierie logicielle} : une API FastAPI typée et documentée
+        (authentification JWT à trois niveaux de rôles, flux d'inscription
+        supervisé, piste d'audit), un cache PostgreSQL versionné par date,
+        et un frontend React complet (dashboard, fiches membres adressables
+        par URL, gestion événements avec bannières, recherche et export
+        CSV) ;
+  \item \textbf{Qualité} : 540 tests automatisés verts, harnais de
+        reproduction des notebooks, migrations Alembic, et documentation
+        décisionnelle (ADR) et analytique (rapport de validation du score).
+\end{itemize}
+
+\section*{Limites}
+
+Le projet s'appuie sur des données synthétiques : le backtest a montré que
+le pouvoir prédictif du score sur l'activité future est borné par
+l'absence de persistance comportementale dans les données générées
+($\rho = 0{,}087$). Les modèles d'attrition et de segmentation devront
+être recalibrés sur des données réelles longitudinales ; la harnais de
+validation est déjà en place. Les images étant stockées en URI de données,
+le volume de la base croîtra avec leur usage --- une migration vers du
+stockage objet (S3/MinIO) est la suite naturelle.
+
+\section*{Perspectives}
+
+Trois axes prolongent naturellement le travail :
+\begin{enumerate}
+  \item \textbf{Données réelles} : brancher la plateforme sur les données
+        vivantes de la branche (collecte longitudinale), recalibrer les
+        poids et rejouer la validation --- notamment le backtest et le
+        signe attendu du poids d'activité dans le modèle d'attrition ;
+  \item \textbf{Bonus du cahier non réalisés} : rapports PDF automatiques
+        (mensuel SB, post-événement, Travel Grant) et graphe de réseau des
+        collaborations entre membres ;
+  \item \textbf{Déploiement} : publication du dashboard (Vercel/Render),
+        conteneurisation complète validée, et notifications aux membres à
+        risque identifiés par le modèle.
+\end{enumerate}
+
+Au-delà du livrable, ce projet illustre la valeur d'une démarche de data
+science disciplinée --- mesurer avant de décider, valider avant d'affirmer,
+et ne présenter aux utilisateurs que des modèles dont on peut expliquer les
+résultats.

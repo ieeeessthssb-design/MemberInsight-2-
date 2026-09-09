@@ -1,33 +1,31 @@
-# ── Stage 1: Build dependencies ──────────────────────────────────
-FROM python:3.11-slim AS builder
+# ── Stage 1: Build the React frontend ────────────────────────────
+FROM node:20-slim AS frontend_build
 
-WORKDIR /app
+WORKDIR /build
+COPY src/frontend/package.json src/frontend/vite.config.js ./
+COPY src/frontend/index.html ./
+COPY src/frontend/src ./src
+COPY src/frontend/public ./public
+RUN npm install --no-audit --no-fund
 
-# Install build dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
+# API base URL is a relative /api/v1 — the backend is the same origin.
+RUN npm run build
 
-COPY src/api/requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
-
-
-# ── Stage 2: Runtime ────────────────────────────────────────────
+# ── Stage 2: Python runtime ─────────────────────────────────────
 FROM python:3.11-slim AS runtime
 
 WORKDIR /app
 
-# Install runtime dependency for asyncpg
+# asyncpg needs libpq5 at runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq5 \
+    libpq5 curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy installed packages from builder
-COPY --from=builder /install /usr/local
+COPY src/api/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application code
-COPY src/ src/
-COPY .env* ./
+# Application code + built frontend
+COPY src/ ./src/
 
 # Non-root user for security
 RUN useradd --create-home appuser
@@ -35,8 +33,9 @@ USER appuser
 
 EXPOSE 8000
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')" || exit 1
+# Render (and Docker) health check
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD curl -fsS http://localhost:${PORT:-8000}/api/v1/health || exit 1
 
-CMD ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Bootstrap schema + super admin, then serve API + SPA on $PORT
+CMD ["sh", "-c", "python -m src.api.init_db && exec uvicorn src.api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

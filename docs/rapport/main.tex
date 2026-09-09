@@ -1,0 +1,308 @@
+% =====================================================================
+% MemberInsight — Rapport de Projet de Fin d'Études
+% IEEE ESSTHS — Data Science + Dashboard Web
+% Compiler : pdflatex main.tex  (×2, puis ×2 pour la bibliographie)
+% =====================================================================
+\documentclass[12pt,a4paper]{report}
+
+% --------------------------- Encodage & langue ------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% --------------------------- Mise en page -----------------------------
+\usepackage[a4paper,margin=2.5cm,headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ieeeblue}\leftmark}
+\fancyhead[R]{\small\color{ieeeblue}\thepage}
+\renewcommand{\headrulewidth}{0.8pt}
+\renewcommand{\headrule}{\color{ieeeblue}\hrule width\headwidth height\headrulewidth}
+\fancypagestyle{plain}{%
+  \fancyhf{}\fancyfoot[C]{\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+% --------------------------- Figures & tableaux -----------------------
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{float}
+\usepackage{enumitem}
+
+% --------------------------- Couleurs & boîtes ------------------------
+\usepackage[table]{xcolor}
+\definecolor{ieeeblue}{RGB}{0, 84, 147}
+\definecolor{ieeeblue-dark}{RGB}{0, 48, 87}
+\definecolor{ieeegold}{RGB}{245, 178, 0}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[most]{tcolorbox}
+\newtcolorbox{keybox}[1]{%
+  colback=ieeeblue!5, colframe=ieeeblue, fonttitle=\bfseries,
+  title={#1}, breakable, enhanced}
+
+% --------------------------- Titres colorés (thème IEEE) ------------
+\makeatletter
+\def\@makechapterhead#1{%
+  \vspace*{16\p@}%
+  {\parindent \z@ \raggedright \normalfont
+    \ifnum \c@secnumdepth >\m@ne
+        \Huge\bfseries\color{ieeeblue}\@chapapp\space \thechapter
+        \par\nobreak
+        \vskip 14\p@
+    \fi
+    \interlinepenalty\@M
+    \Huge \bfseries \color{ieeeblue-dark} #1\par\nobreak
+    \vskip 18\p@
+    {\color{ieeeblue}\hrule height 1.4pt}\vskip 26\p@
+  }}
+\def\@makeschapterhead#1{%
+  \vspace*{16\p@}%
+  {\parindent \z@ \raggedright \normalfont
+    \interlinepenalty\@M
+    \Huge \bfseries \color{ieeeblue-dark} #1\par\nobreak
+    \vskip 18\p@
+    {\color{ieeeblue}\hrule height 1.4pt}\vskip 26\p@
+  }}
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-3.2ex \@plus -1ex \@minus -.2ex}%
+  {2.0ex \@plus .2ex}%
+  {\normalfont\Large\bfseries\color{ieeeblue-dark}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-3.0ex \@plus -1ex \@minus -.2ex}%
+  {1.6ex \@plus .2ex}%
+  {\normalfont\large\bfseries\color{ieeeblue}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-2.6ex \@plus -1ex \@minus -.2ex}%
+  {1.2ex \@plus .2ex}%
+  {\normalfont\normalsize\bfseries\color{ieeeblue-dark}}}
+\makeatother
+
+\captionsetup{labelfont={bf,color=ieeeblue}}
+
+% --------------------------- Code & listing ---------------------------
+\usepackage{listings}
+\lstdefinelanguage{python}{morekeywords={import,from,def,return,if,else,elif,for,while,in,not,and,or,True,False,None,lambda,class,with,as,try,except,async,await,raise},sensitive=false,morecomment=[l]{\#},morestring=[b]{"},morestring=[b]{'}}
+\lstset{
+  language=python, basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{ieeeblue}\bfseries, commentstyle=\color{gray},
+  stringstyle=\color{ieeeblue-dark},
+  numbers=left, numberstyle=\tiny\color{gray}, numbersep=8pt,
+  frame=single, rulecolor=\color{ieeeblue!60}, backgroundcolor=\color{ieeeblue!3},
+  breaklines=true, showstringspaces=false, tabsize=4}
+
+% --------------------------- Liens -------------------------------------
+\usepackage[colorlinks=true, linkcolor=ieeeblue-dark, urlcolor=ieeeblue, citecolor=ieeeblue-dark]{hyperref}
+\usepackage{url}
+\usepackage{xurl}
+\usepackage{csquotes}
+
+% --------------------------- Divers ------------------------------------
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{setspace}
+\onehalfspacing
+
+\newcommand{\project}{\textsc{MemberInsight}}
+
+\begin{document}
+
+% =====================================================================
+% PAGE DE GARDE
+% =====================================================================
+\begin{titlepage}
+  \begin{center}
+    % ==============================================================
+    % Emplacements réservés pour les logos.
+    % Pour insérer les logos réels : remplacez le contenu de chaque boîte
+    % par \includegraphics[height=2.4cm]{nom_du_fichier} (fichiers à
+    % placer dans figures/).
+    % ==============================================================
+    \begin{minipage}[c]{0.46\textwidth}
+      \centering
+      \fcolorbox{ieeeblue!45}{ieeeblue!6}{%
+        \begin{minipage}[c][3.0cm][c]{0.42\textwidth}
+          \centering
+          {\color{ieeeblue}\Large \textbf{Logo}}\\[0.35cm]
+          {\small Université de Sousse\\ ESSTHS}
+        \end{minipage}}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.46\textwidth}
+      \centering
+      \fcolorbox{ieeeblue!45}{ieeeblue!6}{%
+        \begin{minipage}[c][3.0cm][c]{0.42\textwidth}
+          \centering
+          {\color{ieeeblue}\Large \textbf{Logo}}\\[0.35cm]
+          {\small IEEE ESSTHS\\ Student Branch}
+        \end{minipage}}
+    \end{minipage}\\[1.5cm]
+
+    {\large\color{ieeeblue-dark} Université de Sousse --- École Supérieure des Sciences et\\
+      Techniques de Tunisie (ESSTHS)}\\[0.8cm]
+    {\large\color{ieeeblue} IEEE ESSTHS Student Branch}\\[1.8cm]
+
+    {\color{ieeeblue}\rule{\linewidth}{2pt}}\\[0.5cm]
+    {\Huge \bfseries Rapport de Projet de Fin d'Études}\\[0.8cm]
+    {\LARGE \bfseries \project{}}\\[0.5cm]
+    {\large Plateforme d'analyse et de connaissance des membres\\
+      \textit{Data Science \& Dashboard Web}}\\[0.5cm]
+    {\color{ieeegold}\rule{\linewidth}{2pt}}\\[1.6cm]
+
+    \begin{tabular}{rl}
+      \textbf{Élaboré par :} & \textit{(nom du binôme / trinôme)}\\[0.4cm]
+      \textbf{Année universitaire :} & 2025 -- 2026\\
+    \end{tabular}\\[1.8cm]
+
+    {\large\color{ieeeblue-dark} \textbf{Projet 3 --- Data Science + Dashboard Web}}
+  \end{center}
+\end{titlepage}
+
+% =====================================================================
+% DÉDICACE / REMERCIEMENTS
+% =====================================================================
+\pagenumbering{roman}
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+Nous tenons à remercier l'équipe du comité IEEE ESSTHS pour la confiance
+accordée tout au long de ce projet, notre encadrant académique pour sa
+disponibilité et ses conseils méthodologiques, ainsi que l'ensemble des
+membres de la branche étudiante dont les retours d'expérience sur le terrain
+ont guidé la conception du barème d'engagement et de l'interface du tableau
+de bord.
+
+% =====================================================================
+% RÉSUMÉS
+% =====================================================================
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+\project{} est une plateforme web d'analyse destinée aux officers de la
+branche étudiante IEEE ESSTHS. Elle centralise les données des membres
+(adhésion, participations aux événements, certifications, compétences),
+calcule automatiquement un \textbf{score d'engagement sur 10} selon le barème
+défini au cahier des charges, et expose ces résultats sous forme d'un tableau
+de bord interactif : indicateurs clés, répartitions par année et spécialité,
+top compétences, recherche multi-critères avec filtres combinables, fiches
+membres détaillées avec recommandations et export CSV. Le volet data science
+s'appuie sur un pipeline Python reproductible (Pandas, notebooks Jupyter)
+qui alimente une base PostgreSQL servant de cache de calcul. Au-delà du
+barème officiel, une couche d'analyse approfondie décompose l'engagement en
+cinq vecteurs explicables (activité décroissante dans le temps, contribution,
+apprentissage, régularité/momentum, ancienneté), segmente les membres par
+k-means et estime un risque d'attrition par régression logistique. La
+plateforme est sécurisée par une authentification JWT à rôles avec un flux
+d'inscription supervisé par un super-administrateur, une piste d'audit
+complète et 540 tests automatisés.\\[0.5cm]
+\textbf{Mots-clés :} data science, Pandas, FastAPI, PostgreSQL, React,
+score d'engagement, clustering, régression logistique, JWT/RBAC, dashboard.
+
+\begin{otherlanguage}{english}
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\project{} is a web analytics platform for the officers of the IEEE ESSTHS
+student branch. It centralizes member data (membership, event participation,
+certifications, skills), automatically computes a \textbf{0--10 engagement
+score} following the grading scheme defined in the specification, and exposes
+the results through an interactive dashboard: key indicators, year and
+specialty breakdowns, top skills, multi-criteria search with combinable
+filters, detailed member profiles with recommendations, and CSV export. The
+data-science layer relies on a reproducible Python pipeline (Pandas, Jupyter
+notebooks) feeding a PostgreSQL database used as a computation cache. Beyond
+the official grading scheme, a deeper analytics layer decomposes engagement
+into five explainable vectors (time-decayed activity, contribution,
+learning, consistency/momentum, tenure), segments members with k-means and
+estimates attrition risk with logistic regression. The platform is secured
+by a JWT role-based authentication with a super-admin-supervised
+registration flow, a full audit trail and 540 automated tests.\\[0.5cm]
+\textbf{Keywords:} data science, Pandas, FastAPI, PostgreSQL, React,
+engagement scoring, clustering, logistic regression, JWT/RBAC, dashboard.
+\end{otherlanguage}
+
+% =====================================================================
+% TABLE DES MATIÈRES + LISTES
+% =====================================================================
+\tableofcontents
+\listoffigures
+\addcontentsline{toc}{chapter}{Liste des figures}
+\listoftables
+\addcontentsline{toc}{chapter}{Liste des tableaux}
+
+% =====================================================================
+% CORPS DU RAPPORT
+% =====================================================================
+\cleardoublepage
+\pagenumbering{arabic}
+
+\input{chapitres/chapitre1}
+\input{chapitres/chapitre2}
+\input{chapitres/chapitre3}
+\input{chapitres/chapitre4}
+
+% =====================================================================
+% CONCLUSION
+% =====================================================================
+\input{chapitres/conclusion}
+
+% =====================================================================
+% BIBLIOGRAPHIE
+% =====================================================================
+\cleardoublepage
+\addcontentsline{toc}{chapter}{Bibliographie}
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{pandas} W. McKinney, \emph{pandas: a foundational Python library for
+data analysis and statistics}, Python for High Performance and Scientific
+Computing, 2011.
+
+\bibitem{fastapi} S. Ramírez, \emph{FastAPI documentation},
+\url{https://fastapi.tiangolo.com/}, consulté en 2026.
+
+\bibitem{react} Meta Open Source, \emph{React --- The library for web and
+native user interfaces}, \url{https://react.dev/}, consulté en 2026.
+
+\bibitem{postgres} PostgreSQL Global Development Group, \emph{PostgreSQL
+Documentation}, \url{https://www.postgresql.org/docs/}, consulté en 2026.
+
+\bibitem{sqlalchemy} M. Bayer, \emph{SQLAlchemy 2.0 documentation},
+\url{https://docs.sqlalchemy.org/}, consulté en 2026.
+
+\bibitem{jwt} M. Jones, J. Bradley, N. Sakimura, \emph{JSON Web Token (JWT)},
+RFC 7519, IETF, 2015.
+
+\bibitem{sklearn} F. Pedregosa \emph{et al.}, \emph{Scikit-learn: Machine
+Learning in Python}, Journal of Machine Learning Research, vol.~12,
+pp.~2825--2830, 2011.
+
+\bibitem{kmeans} S. Lloyd, \emph{Least squares quantization in PCM}, IEEE
+Transactions on Information Theory, vol.~28, no~2, pp.~129--137, 1982.
+
+\bibitem{scrum} K. Schwaber, J. Sutherland, \emph{The Scrum Guide},
+\url{https://scrumguides.org/}, 2020.
+
+\bibitem{nbformat} Jupyter Project, \emph{Jupyter Notebook documentation},
+\url{https://jupyter.org/documentation}, consulté en 2026.
+
+\bibitem{rfc9110} R. Fielding \emph{et al.}, \emph{HTTP Semantics}, RFC 9110,
+IETF, 2022.
+
+\bibitem{bcrypt} N. Provos, D. Mazières, \emph{A Future-Adaptable Password
+Scheme}, Proceedings of the USENIX Annual Technical Conference, 1999.
+
+\end{thebibliography}
+
+% =====================================================================
+% ANNEXES
+% =====================================================================
+\appendix
+
+\input{chapitres/annexeA}
+\input{chapitres/annexeB}
+
+\end{document}

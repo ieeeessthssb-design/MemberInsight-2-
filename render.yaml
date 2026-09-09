@@ -1,0 +1,27 @@
+# Render Blueprint — MemberInsight (app on Render + Neon Postgres)
+# Deploy with: Render Dashboard → New + → Blueprint → pick this repo.
+# Or just push this file — Render auto-detects it when you create a service.
+#
+# The database URL is injected automatically from the Neon connection
+# string you paste into the `databaseUrl` sync placeholder.
+
+services:
+  - type: web
+    name: memberinsight
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false          # paste your Neon connection string here
+      - key: SECRET_KEY
+        generateValue: true  # strong random secret at first deploy
+      - key: OFFICER_EMAIL
+        sync: false          # e.g. admin@ieee-essths.org
+      - key: OFFICER_PASSWORD
+        sync: false          # strong password — becomes the super admin
+      - key: CORS_ORIGINS
+        value: '["*"]'
+      - key: PYTHON_VERSION
+        value: "3.11"

@@ -1,0 +1,192 @@
+\chapter{Étude technique}
+\label{chap:etude}
+
+\section{Analyse de l'existant}
+\label{sec:existant}
+
+Avant ce projet, la gestion des membres de la branche IEEE ESSTHS reposait
+sur des outils génériques non intégrés :
+\begin{itemize}
+  \item des \textbf{feuilles de calcul} partagées (Google Sheets/Excel)
+        tenues manuellement par les officers --- sources fréquentes de
+        doublons, de formats incohérents et d'oublis de mise à jour ;
+  \item des \textbf{formulaires d'inscription} par événement, dont les
+        réponses devaient être recopiées à la main dans lesdites feuilles ;
+  \item une \textbf{évaluation subjective} de l'engagement : aucun score
+        formel, seulement l'impression des officers, ce qui rendait les
+        décisions (reconnaissance, proposition au comité) difficiles à
+        justifier.
+\end{itemize}
+
+\subsection{Critique de l'existant}
+\label{sec:critique}
+
+\begin{itemize}
+  \item \textbf{Dispersion} : aucune source de vérité unique ; chaque
+        officer entretient sa propre copie des données ;
+  \item \textbf{Absence d'historique} : impossible de suivre l'évolution
+        d'un membre dans le temps ;
+  \item \textbf{Aucune automatisation} : le calcul d'un indicateur
+        d'engagement, même simple, n'est pas industrialisé ;
+  \item \textbf{Confidentialité non garantie} : des données personnelles
+        circulent dans des fichiers partagés sans contrôle d'accès, alors
+        que le cahier des charges impose un accès réservé aux officers ;
+  \item \textbf{Pas d'analyse} : aucune statistique agrégée, aucun
+        graphique, aucune aide à la décision.
+\end{itemize}
+
+\subsection{Solution proposée}
+\label{sec:solution}
+
+\project{} répond point par point à ces manques : une base de données
+PostgreSQL comme source de vérité unique, un pipeline Python reproductible
+qui calcule les indicateurs, une API sécurisée qui les expose, et un
+dashboard React qui les rend actionnables. Le tableau
+\ref{tab:comparaison} récapitule la comparaison.
+
+\begin{table}[H]
+  \centering
+  \caption{Comparaison entre l'existant et \project{}.}
+  \label{tab:comparaison}
+  \begin{tabular}{@{}p{4.2cm}p{4.6cm}p{4.6cm}@{}}
+    \toprule
+    \textbf{Critère} & \textbf{Existant (Sheets)} & \textbf{\project{}} \\
+    \midrule
+    Source de vérité & Plusieurs copies manuelles & PostgreSQL unique \\
+    Calcul du score & Subjectif, non tracé & Barème automatisé + cache \\
+    Historique & Aucun & Table de scores datés \\
+    Accès & Fichiers partagés & JWT + rôles + audit \\
+    Analyse & Aucune & KPIs, segments, risque d'attrition \\
+    Export & Copier-coller & CSV en un clic \\
+    Reproductibilité & Nulle & Notebooks + tests (540) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Étude comparative des technologies}
+\label{sec:technos}
+
+Le cahier des charges (\S 5) prescrit déjà l'essentiel de la pile : Python +
+Pandas pour l'analyse, FastAPI pour l'API, PostgreSQL pour le stockage,
+React pour le frontend, JWT pour l'authentification. L'étude ci-dessous
+justifie ces choix et documente les alternatives écartées.
+
+\subsection{Analyse de données : Python + Pandas}
+\label{sec:pandas}
+
+\textbf{Pandas} est le standard de facto de la manipulation de données
+tabulaires en Python : structures \texttt{DataFrame}/\texttt{Series},
+jointures, agrégations, fenêtres temporelles. Les alternatives ont été
+écartées pour les raisons suivantes :
+\begin{itemize}
+  \item \textbf{Polars} : très performant, mais écosystème de visualisation
+        et de documentation plus jeune ; le volume de données (centaines de
+        membres) ne justifie pas le changement ;
+  \item \textbf{R / data.table} : excellent en statistique, mais ajouter un
+        second langage au projet aurait doublé la surface de maintenance,
+        alors que le backend est déjà en Python.
+\end{itemize}
+Pour le clustering et la régression logistique, \textbf{scikit-learn} est la
+référence ; toutefois, pour garantir une exécution déterministe sans
+dépendance supplémentaire côté pipeline de production, les algorithmes
+k-means et régression logistique ont été réimplémentés en \textbf{NumPy pur}
+(section~\ref{sec:scoring-v2}), avec validation croisée des résultats dans
+le notebook d'analyse.
+
+\subsection{API backend : FastAPI}
+\label{sec:fastapi}
+
+\textbf{FastAPI} combine validation par typage (Pydantic), documentation
+OpenAPI automatique, support asynchrone natif et performances proches de
+Node.js. Comparé aux alternatives :
+\begin{itemize}
+  \item \textbf{Django REST Framework} : très complet mais plus verbeux et
+        orienté « batteries incluses » (ORM admin, templates) dont le projet
+        n'a pas besoin ;
+  \item \textbf{Flask} : minimaliste mais sans validation ni documentation
+        automatique ; il aurait fallu assembler Flask-Marshmallow,
+        flasgger, etc.
+\end{itemize}
+FastAPI s'intègre de surcroît nativement avec \textbf{SQLAlchemy 2.0} en
+mode asynchrone et avec \textbf{asyncpg}, pilote PostgreSQL le plus rapide
+de l'écosystème Python.
+
+\subsection{Base de données : PostgreSQL}
+\label{sec:postgres}
+
+\textbf{PostgreSQL} a été retenu pour sa fiabilité, la richesse de son
+typage (\texttt{UUID}, \texttt{JSONB} pour les détails de score) et son
+intégration exemplaire avec SQLAlchemy/asyncpg. \textbf{SQLite} conviendrait
+pour un prototype mais ne représente pas un environnement de production
+réaliste ; \textbf{MySQL} n'apporte aucun avantage ici. Les migrations sont
+gérées par \textbf{Alembic}, l'outil de référence de l'écosystème SQLAlchemy.
+
+\subsection{Frontend : React}
+\label{sec:react}
+
+\textbf{React} (avec Vite comme outil de build) offre un modèle à composants
+éprouvé, un écosystème immense et une courbe d'apprentissage maîtrisée. La
+visualisation repose sur des \textbf{graphiques SVG écrits à la main}
+(courbes, camemberts, histogrammes, radar), ce qui évite une dépendance à
+une librairie de charts, réduit le poids du bundle et donne un contrôle
+total sur le style --- cohérent avec la charte graphique de la branche. Les
+tests d'interface utilisent \textbf{React Testing Library} et \textbf{Vitest}.
+
+\subsection{Authentification : JWT et RBAC}
+\label{sec:jwt}
+
+L'authentification repose sur des \textbf{JSON Web Tokens} (RFC~7519) signés
+et expirants, avec un contrôle d'accès basé sur les rôles
+(\emph{Role-Based Access Control}) : \texttt{officer}, \texttt{admin},
+\texttt{super-admin}. Les mots de passe sont hachés avec
+\textbf{bcrypt}. \emph{Supabase Auth} (option du cahier) a été écarté :
+il aurait introduit une dépendance externe et un modèle de données non
+maîtrisé pour un besoin couvert par ~200 lignes de code.
+
+\subsection{Bilan de la pile technique}
+\label{sec:pile}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Pile technique finale de \project{}.}
+  \label{tab:pile}
+  \begin{tabular}{@{}p{3.1cm}p{4.4cm}p{7.2cm}@{}}
+    \toprule
+    \textbf{Couche} & \textbf{Technologie} & \textbf{Rôle} \\
+    \midrule
+    Analyse de données & Python 3.11, Pandas, NumPy & Génération de données de test, nettoyage, scoring \\
+    Notebooks & Jupyter & Exploration documentée et reproductible \\
+    API & FastAPI, SQLAlchemy 2.0, asyncpg & Endpoints REST, ORM asynchrone \\
+    Base de données & PostgreSQL 16, Alembic & Persistance, migrations \\
+    Frontend & React 18, Vite & Dashboard interactif \\
+    Tests & pytest, Vitest, RTL & 480 tests backend, 60 tests frontend \\
+    Auth & JWT (python-jose), bcrypt & Sessions officers, RBAC \\
+    Qualité & ruff/eslint, coverage & Lint et couverture \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Cadrage fonctionnel et périmètre}
+\label{sec:cadrage}
+
+Le périmètre retenu est celui du \textbf{MVP obligatoire} du cahier des
+charges (dashboard, score 0--10, fiche membre, recommandations, recherche,
+filtres, export CSV, auth officers), enrichi d'extensions apportées par les
+usagers du système : pages de gestion événements/membres avec import
+d'images, flux d'inscription supervisé par un super-administrateur, et
+couche d'analyse avancée (vecteurs, segments, attrition). Les bonus non
+retenus (rapports PDF automatiques, graphe de réseau social) sont documentés
+comme perspectives dans l'ADR-0004 ; la prédiction d'attrition et le
+clustering, initialement classés bonus, ont été réalisés car ils servent
+directement l'objectif principal du projet (section~\ref{sec:scoring-v2}).
+
+\section{Conclusion du chapitre}
+\label{sec:concl-etude}
+
+L'étude technique a permis de valider une pile cohérente et moderne, où
+chaque choix répond à une exigence précise du cahier des charges : Pandas
+pour la reproductibilité de l'analyse, FastAPI pour une API typée et
+documentée, PostgreSQL pour la persistance fiable, React pour l'expérience
+officer, JWT pour la sécurité. Le chapitre suivant traduit ces choix en
+conception détaillée.

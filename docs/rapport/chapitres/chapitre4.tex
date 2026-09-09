@@ -1,0 +1,426 @@
+\chapter{Réalisation}
+\label{chap:realisation}
+
+\section{Environnement et organisation du code}
+\label{sec:env}
+
+Le dépôt est organisé en deux modules principaux :
+\texttt{src/datascience\_partie/} (génération de données, moteurs de
+scoring, notebooks) et \texttt{src/api/} (API FastAPI : routes, schemas,
+CRUD, models, seed), complétés par \texttt{src/frontend/} (application
+React) et \texttt{tests/} (suite pytest). L'environnement Python est géré
+avec un venv dédié ; le frontend dispose de son propre outillage npm.
+
+\subsection{Technologies et outils utilisés}
+\label{sec:outils}
+
+Le tableau~\ref{tab:outils} récapitule les principaux outils et
+technologies mobilisés, par domaine :
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Principales technologies et outils utilisés.}
+  \label{tab:outils}
+  \begin{tabular}{@{}p{4.0cm}p{10.8cm}@{}}
+    \toprule
+    \rowcolor{ieeeblue!12}
+    \textbf{Domaine} & \textbf{Outils} \\
+    \midrule
+    Data science & Python 3.11, Pandas, NumPy, Jupyter Notebook (4 notebooks reproductibles) \\
+    Scoring \& ML & Moteur barème sur mesure ; k-means et régression logistique implémentés en NumPy pur \\
+    Backend & FastAPI, SQLAlchemy 2 (asynchrone), Alembic (migrations), Pydantic \\
+    Base de données & PostgreSQL (données + cache de calcul), seed reproductible \\
+    Sécurité & JWT (RFC 7519), bcrypt, RBAC à trois niveaux de rôles \\
+    Frontend & React 18, Vite, graphiques SVG sur mesure, Vitest + Testing Library \\
+    Tests & pytest (480 tests), Vitest/RTL (60 tests), harnais d'exécution des notebooks \\
+    Outillage & Git, venv/uv, MiKTeX (rédaction du rapport), VS Code \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Réalisation du pipeline data science}
+\label{sec:real-pipeline}
+
+\subsection{Génération et préparation des données}
+\label{sec:real-data}
+
+Les données réelles des membres étant confidentielles (cahier des charges,
+\S 8), le pipeline s'appuie sur un \textbf{générateur de données de test
+synthétiques} (\texttt{generation.py}) : graine aléatoire fixe pour la
+reproductibilité, cohérences temporelles garanties (participations
+alignées sur les dates d'événements, certifications postérieures à
+l'adhésion), et volumes réalistes (100 membres, 6 tables). Le générateur
+écrit systématiquement dans le dossier \texttt{fake\_data/} du module,
+indépendamment du répertoire de lancement.
+
+\subsection{Moteur de scoring v1 --- barème officiel}
+\label{sec:real-scoring}
+
+Le moteur \texttt{scoring.py} implémente l'équation~\eqref{eq:bareme}.
+Un extrait de la logique de calcul :
+
+\begin{lstlisting}[caption={Extrait du moteur de scoring (calcul par membre).}]
+def compute_score(row, today):
+    points = (
+        PARTICIPATION_POINTS * row["events_participated"]
+        + ORGANIZER_POINTS * row["events_organized"]
+        + CERTIFICATION_POINTS * row["certifications_validated"]
+        + TRAVEL_GRANT_POINTS * row["travel_grant_applications"]
+        + SENIORITY_POINTS_PER_SEMESTER * row["semesters"]
+    )
+    if row["days_since_last_activity"] > INACTIVITY_DAYS:
+        points += INACTIVITY_PENALTY          # -1.0
+    return round(min(max(points, MIN_SCORE), MAX_SCORE), 2)
+\end{lstlisting}
+
+Les scores produits sont écrits dans \texttt{engagement\_scores.csv} par le
+pipeline, puis chargés en base par le seed et recalculables à chaud via
+l'endpoint \texttt{POST /engagement-scores/}\allowbreak\texttt{recalculate}, qui réexécute la même
+logique sur les données vivantes de la base (une seule source de vérité du
+barème, partagée par le CLI et l'API).
+
+\subsection{Moteur analytique v2 --- vecteurs, segments, attrition}
+\label{sec:real-v2}
+
+La couche \texttt{scoring\_v2.py} calcule les cinq vecteurs de la
+table~\ref{tab:vecteurs}, le composite~\eqref{eq:composite}, puis les deux
+modèles :
+
+\begin{itemize}
+  \item \textbf{k-means} en NumPy pur : initialisation k-means++, 25
+        itérations, graine fixe --- l'attribution des segments est
+        déterministe entre deux exécutions (vérifié par test) ;
+  \item \textbf{régression logistique} en NumPy pur : descente de gradient
+        sur 2000 époques, features normalisées, cible « inactif 90 jours ».
+\end{itemize}
+
+Un point d'entrée CLI met à jour le cache \texttt{engagement\_vectors} ;
+l'API expose les vecteurs par membre, les segments agrégés et un endpoint
+de recalcul. Le profil membre affiche un \textbf{radar SVG} des cinq
+vecteurs, le badge de segment et la probabilité d'attrition.
+
+\subsection{Notebooks reproductibles}
+\label{sec:notebooks}
+
+Quatre notebooks Jupyter documentent l'analyse (livrable 7.3 du cahier) :
+
+\begin{enumerate}
+  \item \texttt{01\_chargement\_et\_nettoyage.ipynb} --- ingestion, contrôle
+        de qualité, validation des invariants ;
+  \item \texttt{02\_scoring.ipynb} --- barème, distribution des scores,
+        analyse de sensibilité ;
+  \item \texttt{03\_analyse\_exploratoire.ipynb} --- répartitions par
+        année et spécialité, top compétences, tendances temporelles ;
+  \item \texttt{04\_engagement\_analyse.ipynb} --- validation de la couche
+        v2 : distributions, corrélation barème/v2, sensibilité des poids,
+        backtest, centroïdes des segments, évaluation du modèle d'attrition.
+\end{enumerate}
+
+Le notebook 04 est exécutable de bout en bout par un harnais dédié
+(\path{scripts/run_notebook_04.py}) : ce script rejoue les 17 cellules
+du notebook et s'arrête à la première erreur, garantissant que les
+chiffres du rapport restent reproductibles.
+
+\section{Résultats mesurés de l'analyse}
+\label{sec:resultats}
+
+Cette section présente les chiffres réellement mesurés sur le jeu de
+référence (100 membres, date de référence septembre 2026), reproduits par
+le notebook 04 et détaillés dans \texttt{docs/scoring\_analysis.md}.
+
+\subsection{Audit de distribution : la compression au plafond quantifiée}
+\label{sec:mesure-distribution}
+
+\begin{table}[H]
+  \centering
+  \caption{Distribution comparée : barème officiel vs couche v2.}
+  \label{tab:distribution}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \rowcolor{ieeeblue!12}
+    \textbf{Métrique} & \textbf{Barème (v1)} & \textbf{Couche v2} \\
+    \midrule
+    Moyenne & 4{,}92 & 1{,}84 \\
+    Écart-type & 2{,}31 & 1{,}85 \\
+    Médiane & 4{,}75 & 1{,}30 \\
+    Maximum & 10{,}00 (borné) & 6{,}35 (non borné) \\
+    Membres au plafond & \textbf{3\,\%} & \textbf{0\,\%} \\
+    Valeurs distinctes & 19 & \textbf{72} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Lecture : le barème écrase 3\,\% de la population à exactement 10,0 ---
+les meilleurs membres deviennent indiscernables. La couche v2 produit 72
+valeurs distinctes sans accumulation au plafond : le classement au sein du
+groupe de tête redevient significatif. La moyenne plus élevée du barème
+provient de l'ancienneté : exister quatre ans rapporte 4 points avant
+toute activité.
+
+\subsection{Accord entre les deux modèles}
+\label{sec:mesure-accord}
+
+La corrélation entre le barème et le composite v2 est de
+\textbf{Pearson $r = 0{,}571$} et \textbf{Spearman $\rho = 0{,}553$} :
+un accord modéré, recherché. Les deux modèles convergent sur la vision
+globale de l'engagement et divergent précisément là où le barème est le
+plus faible --- anciens dormants (sur-notés par l'ancienneté) et nouveaux
+hyperactifs (sous-notés).
+
+\subsection{Robustesse des poids}
+\label{sec:mesure-robustesse}
+
+Chaque poids du composite a été perturbé de $\pm 20\,\%$ (un à la fois) et
+le classement résultant comparé au classement de référence :
+
+\begin{table}[H]
+  \centering
+  \caption{Stabilité du classement (Spearman $\rho$) sous perturbation $\pm 20\,\%$ des poids.}
+  \label{tab:robustesse}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \rowcolor{ieeeblue!12}
+    \textbf{Vecteur} & $-20\,\%$ & $+20\,\%$ \\
+    \midrule
+    Activité & 0{,}9993 & 0{,}9996 \\
+    Contribution & 0{,}9992 & 0{,}9994 \\
+    Apprentissage & 0{,}9987 & 0{,}9989 \\
+    Régularité & 0{,}9997 & 0{,}9998 \\
+    Ancienneté & 0{,}9998 & 0{,}9995 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+La stabilité minimale observée est $\rho = 0{,}9987$ : aucune variation
+raisonnable des poids ne réorganise le classement. Le modèle n'est donc pas
+fragile à ses choix de calibration --- un argument décisif pour son
+adoption par les officers, qui peuvent ajuster les poids sans invalider
+l'historique.
+
+\subsection{Backtest : pouvoir prédictif et limite des données}
+\label{sec:mesure-backtest}
+
+Le barème calculé à $T-90j$ a été comparé à l'activité réelle des 90 jours
+suivants. La corrélation de rang score $\to$ événements futurs est de
+$\rho = 0{,}087$ : \textbf{faible}. Deux causes, documentées honnêtement :
+
+\begin{enumerate}
+  \item \textbf{La donnée, pas le modèle} : les participations synthétiques
+        sont générées aléatoirement, sans persistance comportementale ---
+        l'activité future est structurellement quasi imprévisible sur ce
+        jeu (borne supérieure, non défaut de la formule) ;
+  \item le terme d'ancienneté du barème dilue le signal comportemental ;
+        l'activité décroissée de v2 est le meilleur prédicteur par
+        conception.
+\end{enumerate}
+
+Cette limite est une \textbf{conclusion de projet} : la collecte de données
+longitudinales réelles est la voie d'amélioration, la harnais de validation
+étant déjà en place pour rejouer l'analyse.
+
+\subsection{Segments observés}
+\label{sec:mesure-segments}
+
+La segmentation k-means produit quatre groupes équilibrés et
+interprétables :
+
+\begin{table}[H]
+  \centering
+  \caption{Segments observés (k-means, $k=4$, graine fixe).}
+  \label{tab:segments}
+  \begin{tabular}{@{}llp{7.4cm}@{}}
+    \toprule
+    \rowcolor{ieeeblue!12}
+    \textbf{Segment} & \textbf{Effectif} & \textbf{Profil (centroïde)} \\
+    \midrule
+    Rising newcomers & 33 & Faible ancienneté, activité modérée --- le vivier à faire grandir \\
+    Leaders & 26 & Forte activité \emph{et} forte contribution \\
+    Regulars & 22 & Régularité stable, profil modéré partout \\
+    Dormant veterans & 19 & Forte ancienneté, activité récente quasi nulle --- cible prioritaire de ré-engagement \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Le segment \emph{Dormant veterans} est le plus actionnable : 19 membres qui
+connaissent la branche mais n'y sont plus actifs --- exactement la cohorte
+qu'une campagne de fidélisation doit viser, invisible pour un simple
+tri décroissant du barème.
+
+\subsection{Modèle d'attrition}
+\label{sec:mesure-attrition}
+
+Sur 7 cas positifs (membres dormants), le modèle atteint une
+\textbf{AUC de 0{,}694} (0{,}5 = hasard). Les poids appris sont cohérents
+avec la logique métier : la régularité ($-0{,}35$), l'ancienneté
+($-0{,}47$) et la contribution ($-0{,}31$) protègent contre l'attrition.
+Le poids positif de l'activité ($+0{,}51$) est un artefact du très petit
+nombre de positifs, qui doit s'inverser avec des données réelles. La liste
+des cinq membres au risque le plus élevé est d'ores et déjà exploitable ---
+elle surfait notamment deux \emph{Leaders} récemment silencieux, que le
+barème ne signale pas.
+
+\section{Réalisation de l'API et de la sécurité}
+\label{sec:real-api}
+
+L'API implémente l'ensemble des endpoints conçus
+(table~\ref{tab:endpoints}), avec :
+
+\begin{itemize}
+  \item \textbf{JWT} signés, expiration gérée, \texttt{sub} = identifiant
+        officer ; mots de passe hachés bcrypt ;
+  \item \textbf{RBAC} par dépendances : les routes membres, scores, stats,
+        participations et export exigent un officer ; les routes
+        d'administration exigent un super-admin ;
+  \item \textbf{Flux d'inscription supervisé} : un candidat soumet sa
+        candidature (nom, email...), consulte son statut, et ne peut se
+        connecter qu'après acceptation par un super-admin ; chaque décision
+        est journalisée ;
+  \item \textbf{Piste d'audit} : connexions, échecs, déconnexions,
+        décisions d'inscription et actions sensibles sont enregistrées avec
+        filtres côté super-admin.
+\end{itemize}
+
+La recherche multi-critères est implémentée côté SQL (filtres combinables
+par ET : année, spécialité, compétence, score minimal, statut), et
+l'export CSV restitue exactement le périmètre filtré via
+\texttt{StreamingResponse}.
+
+\section{Réalisation du frontend}
+\label{sec:real-frontend}
+
+Le frontend React matérialise les choix de conception
+(section~\ref{sec:conception-ui}) : pages dédiées par ressource, URL
+adressables pour chaque fiche membre (\texttt{/member/\{id\}}), formulaires
+de création et d'édition complets (y compris import de photo de profil et
+de bannière d'événement avec prévisualisation), pointage des présences par
+événement avec recherche et tri par score, radar SVG des cinq vecteurs sur
+la fiche membre, segments d'engagement sur le dashboard, boîte de dialogue
+de confirmation pour les opérations destructrices, et interface
+d'administration pour le super-admin. Les visualisations sont des
+composants SVG écrits sur mesure (courbes, camemberts, histogrammes, radar),
+sans dépendance de charting.
+
+\section{Captures d'écran de l'application}
+\label{sec:captures}
+
+Cette section est volontairement laissée ouverte : insérez ici les
+captures d'écran prises depuis l'application en conditions réelles. Les
+emplacements suivants correspondent aux parcours les plus démonstratifs
+du projet.
+
+\begin{figure}[H]
+  \centering
+  \fcolorbox{ieeeblue!40}{ieeeblue!4}{%
+    \begin{minipage}[c][7cm][c]{0.88\textwidth}
+      \centering
+      {\color{ieeeblue}\Large \textbf{Capture d'écran}}\\[0.4cm]
+      {\small \textit{Insérer ici la capture du tableau de bord\\
+        (KPIs, évolution, répartitions, segments d'engagement).}}
+    \end{minipage}}
+  \caption{Tableau de bord principal --- indicateurs clés et graphiques.}
+  \label{fig:capture-dashboard}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \fcolorbox{ieeeblue!40}{ieeeblue!4}{%
+    \begin{minipage}[c][7cm][c]{0.88\textwidth}
+      \centering
+      {\color{ieeeblue}\Large \textbf{Capture d'écran}}\\[0.4cm]
+      {\small \textit{Insérer ici la capture de la fiche membre\\
+        (radar des cinq vecteurs, badge de segment, risque d'attrition).}}
+    \end{minipage}}
+  \caption{Fiche membre --- analyse vectorielle de l'engagement.}
+  \label{fig:capture-membre}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \fcolorbox{ieeeblue!40}{ieeeblue!4}{%
+    \begin{minipage}[c][7cm][c]{0.88\textwidth}
+      \centering
+      {\color{ieeeblue}\Large \textbf{Capture d'écran}}\\[0.4cm]
+      {\small \textit{Insérer ici la capture de la gestion des événements\\
+        (liste, pointage des présences, bannière).}}
+    \end{minipage}}
+  \caption{Gestion des événements --- pointage des présences.}
+  \label{fig:capture-events}
+\end{figure}
+
+\section{Qualité : tests et reproductibilité}
+\label{sec:tests}
+
+La qualité est garantie par une suite de \textbf{540 tests automatisés}
+(480 backend pytest, 60 frontend Vitest/RTL), tous verts, couvrant :
+
+\begin{itemize}
+  \item le \textbf{barème} : chaque règle, bornes 0--10, inactivité,
+        ancienneté (tests unitaires déterministes) ;
+  \item la \textbf{couche v2} : réponse des vecteurs aux cas extrêmes,
+        stabilité des segments entre exécutions, comportement du modèle
+        d'attrition (22 tests) ;
+  \item l'\textbf{API} : matrice RBAC complète (401/403/200), CRUD,
+        filtres combinables, export CSV, agrégats du dashboard, flux
+        d'inscription et audit ;
+  \item la \textbf{régression} : création de membre avec et sans photo
+        (contrainte de longueur de colonne détectée puis corrigée) ;
+  \item l'\textbf{interface} : parcours de connexion, dashboard, CRUD,
+        filtres, dialogue de confirmation, absence des éléments retirés.
+\end{itemize}
+
+Les notebooks sont exécutables automatiquement (harnais dédié), et les
+migrations Alembic rendent le schéma reproductible depuis zéro
+(\texttt{--reset} inclut la purge des caches de calcul).
+
+\section{Difficultés rencontrées et solutions}
+\label{sec:difficultes}
+
+\begin{table}[H]
+  \centering
+  \caption{Principales difficultés techniques et leurs résolutions.}
+  \label{tab:difficultes}
+  \begin{tabular}{@{}p{5.4cm}p{8.4cm}@{}}
+    \toprule
+    \rowcolor{ieeeblue!12}
+    \textbf{Difficulté} & \textbf{Solution apportée} \\
+    \midrule
+    Photos/bannières : insertion échouant en base (colonne
+    \texttt{VARCHAR(500)} vs URI de données de plusieurs dizaines de ko) &
+    Migration des colonnes en \texttt{TEXT} non borné + tests de régression
+    avec image et sans image (round-trip intégral) \\
+    \addlinespace
+    Filtres de l'interface « qui ne réagissent pas » (fermeture obsolète :
+    clic sur « 1\textsuperscript{re} année » après « Graduate » rechargeait
+    la liste avec l'ancienne valeur) &
+    Passage explicite de la nouvelle valeur au gestionnaire de filtre ;
+    vérification live des résultats par requête directe \\
+    \addlinespace
+    Réexécution du générateur écrivant les CSV dans le répertoire courant &
+    Chemins résolus relativement au module ; nettoyage des fichiers errants \\
+    \addlinespace
+    Exécution des notebooks en environnement sans affichage (CI/harnais) &
+    Figures sauvegardées en fichier ; corrélation de rang implémentée sans
+    SciPy ; harnais d'exécution cellule par cellule \\
+    \addlinespace
+    Dépendances ML lourdes indisponibles dans l'environnement cible &
+    k-means et régression logistique réimplémentés en NumPy pur,
+    déterministes et testés \\
+    \addlinespace
+    Écrasement de données de démonstration par le seed (clés dupliquées) &
+    Réinitialisation explicite (\texttt{--reset}) avant chargement complet \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Conclusion du chapitre}
+\label{sec:concl-realisation}
+
+La réalisation couvre l'intégralité du périmètre MVP du cahier des charges
+et l'extension analytique : pipeline reproductible, score officiel en
+cache, couche vectorielle validée statistiquement, API sécurisée à rôles,
+interface officer complète, et 540 tests verts. Les résultats mesurés
+(sections~\ref{sec:resultats}) montrent que les objectifs d'objectivité,
+de discriminabilité et d'explicabilité du score sont atteints, tout en
+documentant honnêtement la limite du pouvoir prédictif sur données
+synthétiques.

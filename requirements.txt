@@ -1,28 +1,21 @@
-# Master Requirements File
-# Generated automatically grouped by folder source
+# Master requirements — used by the production image (Dockerfile copies
+# src/api/requirements.txt; this file documents the full local set).
 
-# ====================
-# Requirements from: src\api
-# ====================
-alembic>=1.13.0
-asyncpg>=0.30.0
+# ── API ──
 fastapi>=0.115.0
-PyJWT>=2.8.0
-pydantic-settings>=2.0.0
-sqlalchemy[asyncio]>=2.0.0
+email-validator>=2.0.0
 uvicorn[standard]>=0.30.0
+sqlalchemy[asyncio]>=2.0.0
+asyncpg>=0.30.0
+pydantic-settings>=2.0.0
+alembic>=1.13.0
 
-# ====================
-# Requirements from: src\datascience_partie\fake_data
-# ====================
-faker
+# ── Seed / datascience ──
 pandas
+faker
 
-# ====================
-# Requirements from: tests
-# ====================
+# ── Tests ──
 bandit
 httpx
 pytest
 pytest-cov
-

@@ -1,0 +1,55 @@
+\chapter{Annexe A --- Détail du barème et des vecteurs}
+\label{annexe:bareme}
+
+\section{Constantes du moteur de scoring (v1)}
+\label{annexe:v1-const}
+
+\begin{lstlisting}[language=python, caption={Constantes du barème (\texttt{scoring.py}).}]
+PARTICIPATION_POINTS            = 1.0   # per event attended
+ORGANIZER_POINTS                = 2.0   # committee/organizer role
+CERTIFICATION_POINTS            = 1.5   # per validated certification
+TRAVEL_GRANT_POINTS             = 1.0   # per TG application
+SENIORITY_POINTS_PER_SEMESTER   = 0.5   # since date_adhesion
+INACTIVITY_PENALTY              = -1.0  # no activity in 90 days
+INACTIVITY_DAYS                 = 90
+MIN_SCORE, MAX_SCORE            = 0.0, 10.0
+\end{lstlisting}
+
+\section{Pondérations de la couche analytique (v2)}
+\label{annexe:v2-const}
+
+\begin{lstlisting}[language=python, caption={Poids et saturations (\texttt{scoring\_v2.py}).}]
+WEIGHTS = {
+    "v_activity":     0.35,   # exp decay, half-life ~365 days
+    "v_contribution": 0.25,   # organizer 1.0 / speaker 0.7 /
+                              # volunteer 0.4 / participant 0.15
+    "v_learning":     0.20,   # 60% certs (sat 3) + 40% skill breadth
+    "v_consistency":  0.15,   # 70% months-active + 30% momentum
+    "v_tenure":       0.05,   # 10 * min(semesters / 8, 1)
+}
+PENALTY_MAX = 2.0             # -2 * min(days_since_activity / 180, 1)
+COMPOSITE_MIN, COMPOSITE_MAX = 0.0, 10.0
+KMEANS_K, KMEANS_SEED       = 4, 42
+\end{lstlisting}
+
+\section{Reproduction des résultats}
+\label{annexe:repro}
+
+Les commandes suivantes reproduisent l'intégralité des chiffres du
+chapitre~\ref{chap:realisation} :
+
+\begin{lstlisting}[language=, caption={Chaîne de reproduction complète.}]
+# generate consistent fake data (seed 42)
+python -m src.datascience_partie.fake_data.generation
+# official bareme cache -> engagement_scores.csv
+python -m src.datascience_partie.scoring
+# v2 analytics cache (vectors, segments, risk)
+python -m src.datascience_partie.scoring_v2
+# execute the validation notebook end-to-end (17 cells)
+python scripts/run_notebook_04.py
+# engine tests
+python -m pytest tests/test_scoring.py tests/test_scoring_v2.py -q
+# full API + UI test suites
+python -m pytest tests/ -q
+cd src/frontend && npm test -- run
+\end{lstlisting}

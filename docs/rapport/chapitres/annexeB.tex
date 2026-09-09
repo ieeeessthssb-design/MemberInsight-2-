@@ -1,0 +1,63 @@
+\chapter{Annexe B --- Structure du dépôt et endpoints}
+\label{annexe:depot}
+
+\section{Arborescence du dépôt}
+\label{annexe:arbo}
+
+\begin{lstlisting}[language=, caption={Structure principale du dépôt.}]
+IEEE/
+|-- docs/
+|   |-- cahier_de_charge.md / .pdf    # requirements (OCR transcript)
+|   |-- adr/                          # ADR-0001 .. ADR-0005
+|   |-- scoring_analysis.md           # score validation report
+|   `-- rapport/                      # this PFE report (LaTeX)
+|-- notebooks/                        # 01..04 (reproducible analysis)
+|-- scripts/                          # notebook harness + generators
+|-- src/
+|   |-- datascience_partie/
+|   |   |-- fake_data/                # deterministic generator (seed 42)
+|   |   |-- scoring.py                # official 0-10 bareme engine
+|   |   `-- scoring_v2.py             # vectors + k-means + attrition
+|   |-- api/
+|   |   |-- routes/                   # auth, members, events, stats, ...
+|   |   |-- schemas/ crud/ models/    # Pydantic / SQLAlchemy layers
+|   |   |-- seed.py                   # DB seeding (--reset)
+|   |   `-- main.py                   # FastAPI application
+|   `-- frontend/                     # React app (Vite, Vitest, RTL)
+`-- tests/                            # pytest suite (480 tests)
+\end{lstlisting}
+
+\section{Matrice RBAC}
+\label{annexe:rbac}
+
+\begin{table}[H]
+  \centering
+  \caption{Matrice d'accès par rôle.}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Ressource} & \textbf{officer} & \textbf{admin} & \textbf{super-admin} \\
+    \midrule
+    Connexion / statut de candidature & \checkmark & \checkmark & \checkmark \\
+    Members, events, participations (CRUD) & \checkmark & \checkmark & \checkmark \\
+    Scores, vecteurs, stats, export CSV & \checkmark & \checkmark & \checkmark \\
+    Recalcul des scores / vecteurs & \checkmark & \checkmark & \checkmark \\
+    Candidatures d'inscription (décision) & $\times$ & $\times$ & \checkmark \\
+    Référentiel (spécialités, compétences) & $\times$ & $\times$ & \checkmark \\
+    Piste d'audit & $\times$ & $\times$ & \checkmark \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Jeux d'essai de la validation du score}
+\label{annexe:jeux}
+
+La validation unitaire du barème s'appuie sur des cas déterministes :
+membre sans aucune activité (score 0), membre à un seul événement (score
+1{,}0), membre organisateur (participation $+1$ et rôle $+2$), plafonnement
+à 10 malgré un dépassement, pénalité d'inactivation exactement à 90 jours
+(non déclenchée) et à 91 jours (déclenchée), et séniorité calculée par
+semestres calendaires depuis la date d'adhésion. La couche v2 est validée
+par des vecteurs cibles sur des profils extrêmes (aucune activité, activité
+continue hebdomadaire, vétéran dormant), la stabilité des segments entre
+deux exécutions de graine identique, et la cohérence du risque d'attrition
+avec sa définition opérationnelle.
