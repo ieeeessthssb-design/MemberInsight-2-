@@ -18,7 +18,9 @@ class Member(Base):
     nom: Mapped[str] = mapped_column(String(100), nullable=False)
     prenom: Mapped[str] = mapped_column(String(100), nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
-    annee: Mapped[str] = mapped_column(String(5), nullable=False)  # 1A-5A
+    # Academic year code (1A/2A/3A/5A) — widened from VARCHAR(5) so the
+    # literal label "Graduate" (8 chars) also round-trips instead of a 500.
+    annee: Mapped[str] = mapped_column(String(20), nullable=False)  # 1A-5A or 'Graduate'
     specialite: Mapped[str] = mapped_column(String(50), nullable=False)
     date_adhesion: Mapped[date] = mapped_column(Date, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)

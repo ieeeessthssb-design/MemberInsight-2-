@@ -1,5 +1,10 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
+import { DashboardSkeleton, MembersSkeleton, EventsSkeleton, PageLoader, LoadingDots, SignalLoader } from './Loading.jsx';
+
+function SignalSplash() {
+  return <SignalLoader size={72} label="Preparing your workspace" />;
+}
 import { 
   LayoutDashboard, 
   Users, 
@@ -198,6 +203,7 @@ export default function App() {
     if (year) f.annee = REVERSE_YEAR_MAP[year] || year;
     if (status) f.status = status;
     if (searchQuery.trim()) f.search = searchQuery.trim();
+    setMembersLoading(true);
     setBackendFilters(f);
     try {
       const rows = await fetchMembers(token, f);
@@ -220,6 +226,8 @@ export default function App() {
       })));
     } catch {
       // If the filtered request fails, keep the existing members list.
+    } finally {
+      setMembersLoading(false);
     }
   }
 
@@ -242,6 +250,10 @@ export default function App() {
   const [stats, setStats] = useState(null);
   const [isLive, setIsLive] = useState(false);
   const [apiStatus, setApiStatus] = useState('connecting'); // connecting | live | offline
+  const [booting, setBooting] = useState(true); // full-screen splash while the first payload loads
+  const [membersLoading, setMembersLoading] = useState(false); // member list/filter refetch
+  const [eventsLoading, setEventsLoading] = useState(false); // events list fetch
+  const [eventDetailLoading, setEventDetailLoading] = useState(false); // deep-link event resolution
 
   // ── Officer authentication (JWT) ────────────────────────────
   const [token, setToken] = useState(() => localStorage.getItem('token'));
@@ -487,11 +499,14 @@ export default function App() {
 
   // ── Dedicated-page handlers ─────────────────────────────────
   async function loadEventsCache() {
+    setEventsLoading(true);
     try {
       const res = await fetch('/api/v1/events/?limit=200', { headers: authHeaders(token) });
       setEventsCache(res.ok ? await res.json() : []);
     } catch {
       setEventsCache([]);
+    } finally {
+      setEventsLoading(false);
     }
   }
 
@@ -695,6 +710,10 @@ export default function App() {
 
   async function resolveEventSlug(slug) {
     setCurrentView('events');
+    // Enter the detail page immediately so the themed loader shows while the
+    // event resolves (deep links land here before any data exists).
+    setEventDetailLoading(true);
+    setPage({ name: 'eventDetail', eventId: null, slug });
     try {
       const res = await fetch(`/api/v1/events/by-slug/${slug}`, { headers: authHeaders(token) });
       if (!res.ok) throw new Error('not found');
@@ -705,6 +724,8 @@ export default function App() {
     } catch {
       setEventDetailInfo(null);
       setPage({ name: 'eventDetail', eventId: null, slug });
+    } finally {
+      setEventDetailLoading(false);
     }
   }
 
@@ -818,6 +839,8 @@ export default function App() {
       } catch {
         // Backend unreachable: keep the token, show mock data.
         if (!cancelled) setApiStatus('offline');
+      } finally {
+        if (!cancelled) setBooting(false);
       }
     }
 
@@ -907,9 +930,9 @@ export default function App() {
             <button
               type="submit"
               disabled={loggingIn}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors"
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors inline-flex items-center justify-center gap-2"
             >
-              {loggingIn ? 'Signing in…' : 'Sign in'}
+              {loggingIn ? (<>Signing in <LoadingDots /></>) : 'Sign in'}
             </button>
           </form>
           <p className="text-[11px] text-slate-400 mt-6 text-center">
@@ -986,6 +1009,20 @@ export default function App() {
     if (first > 0) {
       growthPctLabel = `${(((growth[growth.length - 1] - first) / first) * 100).toFixed(1)}%`;
     }
+  }
+
+  // First-payload splash: the branded Signal loader while auth + members +
+  // scores + stats all arrive (matters most on Render cold starts).
+  if (booting) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-6">
+        <div className="flex items-center gap-3">
+          <div className="bg-blue-600 text-white p-2.5 rounded-xl font-bold text-sm">MI</div>
+          <h1 className="font-bold text-slate-900 text-lg">MemberInsight</h1>
+        </div>
+        <SignalSplash />
+      </div>
+    );
   }
 
   return (
@@ -1153,7 +1190,11 @@ export default function App() {
               const ev = (eventDetailInfo && eventDetailInfo.id === page.eventId)
                 ? eventDetailInfo
                 : eventsCache.find((e) => e.id === page.eventId);
-              if (!ev) return <p className="text-sm text-slate-400">Event not found.</p>;
+              if (!ev) {
+                return eventDetailLoading
+                  ? <PageLoader label="Loading event" />
+                  : <p className="text-sm text-slate-400">Event not found.</p>;
+              }
               return (
                 <EventDetailPage
                   event={ev}
@@ -1188,13 +1229,16 @@ export default function App() {
             ) : (
               <div>
                 <button onClick={() => goToView('members')} className="text-xs font-semibold text-slate-600 px-3 py-2 rounded-xl hover:bg-slate-100 mb-4">← Back to Members</button>
-                {profileError && <p role="alert" className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3 max-w-md">{profileError}</p>}
+                {profileError
+                  ? <p role="alert" className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3 max-w-md">{profileError}</p>
+                  : <PageLoader label="Loading member profile" />}
               </div>
             )}
           </div>
         ) : currentView === 'dashboard' ? (
           
           /* DASHBOARD VIEW */
+          (stats || apiStatus === 'offline') ? (
           <div className="p-8 space-y-6">
             <div className="flex justify-between items-center">
               <div>
@@ -1366,6 +1410,9 @@ export default function App() {
             </div>
 
           </div>
+          ) : (
+            <DashboardSkeleton />
+          )
 
         ) : currentView === 'events' ? (
 
@@ -1385,7 +1432,9 @@ export default function App() {
                 </button>
               )}
             </div>
-            {eventsCache.length === 0 ? (
+            {eventsLoading && eventsCache.length === 0 ? (
+              <EventsSkeleton />
+            ) : eventsCache.length === 0 ? (
               <p className="text-sm text-slate-400">No events yet{isLive ? ' — create the first one!' : ' (API offline)'}</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -1552,7 +1601,9 @@ export default function App() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {filteredMembers.length > 0 ? (
+                {membersLoading && filteredMembers.length === 0 ? (
+                  <MembersSkeleton />
+                ) : filteredMembers.length > 0 ? (
                   filteredMembers.map((member) => (
                     <div
                       key={member.id}

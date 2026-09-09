@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { X, Plus, Trash2, Camera, Save, Sparkles, RefreshCw, Check, Image as ImageIcon } from 'lucide-react';
+import { LoadingDots } from './Loading.jsx';
 
 const ANNEES = ['1A', '2A', '3A', '5A']; // 1st, 2nd, 3rd, Graduate
 const SPECIALITES = ['AI', 'Cloud', 'CyberSecurity', 'DataScience', 'Networks', 'SoftwareEngineering'];
@@ -162,8 +163,8 @@ export function AddMemberPage({ onSave, onCancel, specialties = [], skills = [] 
           Active member
         </label>
         <div className="flex justify-end">
-          <button type="submit" disabled={busy} className="text-xs font-semibold bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 disabled:opacity-50">
-            {busy ? 'Saving…' : 'Save member'}
+          <button type="submit" disabled={busy} className="text-xs font-semibold bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 disabled:opacity-50 inline-flex items-center gap-2">
+            {busy ? (<>Saving <LoadingDots /></>) : 'Save member'}
           </button>
         </div>
       </form>
@@ -342,8 +343,8 @@ export function AddEventPage({ members, onSave, onCancel }) {
         </div>
 
         <div className="flex justify-end">
-          <button type="submit" disabled={busy} className="text-xs font-semibold bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 disabled:opacity-50">
-            {busy ? 'Saving…' : `Save event${picked.length ? ` with ${picked.length} participant(s)` : ''}`}
+          <button type="submit" disabled={busy} className="text-xs font-semibold bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 disabled:opacity-50 inline-flex items-center gap-2">
+            {busy ? (<>Saving <LoadingDots /></>) : `Save event${picked.length ? ` with ${picked.length} participant(s)` : ''}`}
           </button>
         </div>
       </form>
@@ -498,8 +499,8 @@ export function EventDetailPage({ event, participants, allMembers, onAddParticip
           </Field>
           <p className="text-[11px] text-slate-400">Checked-in members: {participants.length}</p>
           <div className="flex justify-end">
-            <button type="submit" disabled={busy} className="text-xs font-semibold bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 disabled:opacity-50">
-              {busy ? 'Saving…' : 'Save changes'}
+            <button type="submit" disabled={busy} className="text-xs font-semibold bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 disabled:opacity-50 inline-flex items-center gap-2">
+              {busy ? (<>Saving <LoadingDots /></>) : 'Save changes'}
             </button>
           </div>
         </form>
@@ -542,7 +543,7 @@ export function EventDetailPage({ event, participants, allMembers, onAddParticip
                   disabled={busy}
                   className="text-xs font-semibold bg-blue-600 text-white px-3 py-1.5 rounded-xl hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {busy ? 'Adding…' : `Check in ${picked.length} member(s)`}
+                  {busy ? (<>Adding <LoadingDots /></>) : `Check in ${picked.length} member(s)`}
                 </button>
               )}
             </div>
@@ -896,8 +897,8 @@ export function MemberDetailPage({ profile, skills, recommendations, onSaveInfo,
             Active member
           </label>
           <div className="flex justify-end">
-            <button type="submit" disabled={busy} className="text-xs font-semibold bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 disabled:opacity-50">
-              {busy ? 'Saving…' : 'Save changes'}
+            <button type="submit" disabled={busy} className="text-xs font-semibold bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 disabled:opacity-50 inline-flex items-center gap-2">
+              {busy ? (<>Saving <LoadingDots /></>) : 'Save changes'}
             </button>
           </div>
         </form>
@@ -967,8 +968,8 @@ export function MemberDetailPage({ profile, skills, recommendations, onSaveInfo,
               </label>
             </div>
             <div className="flex justify-end">
-              <button type="submit" disabled={busy} className="text-xs font-semibold bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 disabled:opacity-50">
-                {busy ? 'Saving…' : 'Add certification'}
+              <button type="submit" disabled={busy} className="text-xs font-semibold bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 disabled:opacity-50 inline-flex items-center gap-2">
+                {busy ? (<>Saving <LoadingDots /></>) : 'Add certification'}
               </button>
             </div>
           </form>
