@@ -3,6 +3,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -68,6 +69,9 @@ def create_app() -> FastAPI:
 
     # Request timing
     app.add_middleware(TimingMiddleware)
+    # JSON list payloads compress well (the biggest one measured 1.9 MB raw);
+    # gzip shrinks large JSON ~10x for a few ms of CPU.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     # Request ID tracing
     app.add_middleware(RequestIDMiddleware)

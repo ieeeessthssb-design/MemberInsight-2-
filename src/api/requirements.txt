@@ -6,7 +6,8 @@ asyncpg>=0.30.0
 pydantic-settings>=2.0.0
 alembic>=1.13.0
 
-# Auth + scoring services
+# Auth + scoring + image services
 pyjwt>=2.8.0
 pandas>=2.0.0
 numpy>=1.26.0
+pillow>=10.0.0
