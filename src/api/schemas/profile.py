@@ -49,6 +49,7 @@ class MemberProfile(BaseModel):
     specialite: str
     date_adhesion: date
     is_active: bool
+    photo: str | None = None
     skills: list[str]
     certifications: list[ProfileCertification]
     participations: list[ProfileParticipation]

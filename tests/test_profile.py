@@ -156,7 +156,11 @@ class TestMemberProfile:
             "New Workshop",
             "Old Workshop",
         ]  # most recent first
-        assert [s["score"] for s in data["score_history"]] == [3.0, 6.5]
+        # The manually posted rows are the newest, so they close the history;
+        # the auto-recompute rows (one per activity mutation) precede them.
+        history_scores = [s["score"] for s in data["score_history"]]
+        assert history_scores[-2:] == [3.0, 6.5]
+        assert len(history_scores) > 2
         assert data["current_score"] == 6.5
 
     async def test_bare_member_has_empty_sections(self, auth_client):
@@ -169,8 +173,10 @@ class TestMemberProfile:
         assert data["skills"] == []
         assert data["certifications"] == []
         assert data["participations"] == []
-        assert data["current_score"] is None
-        assert data["score_history"] == []
+        # A brand-new member gets an automatic 0.0 score row (seniority +1.0
+        # minus inactivity -1.0 = 0.0 for a 400-day-old adhesion).
+        assert data["current_score"] == 0.0
+        assert len(data["score_history"]) == 1
 
     async def test_unknown_member_404(self, auth_client):
         resp = await auth_client.get(f"{PROFILE_BASE}/{uuid.uuid4()}/profile")
@@ -259,13 +265,14 @@ class TestMemberRecommendations:
 
     async def test_events_rule_without_upcoming_events(self, auth_client):
         member_id = await _create_member(auth_client)
-        # No events at all -> generic calendar message.
+        # No events at all -> generic calendar message; the member's automatic
+        # 0.0 score also puts them under the at-risk threshold.
         recs = (
             await auth_client.get(
                 f"{PROFILE_BASE}/{member_id}/recommendations"
             )
         ).json()
-        assert [r["type"] for r in recs] == ["certification", "events"]
+        assert [r["type"] for r in recs] == ["certification", "events", "reactivation"]
         assert "events calendar" in recs[1]["message"]
 
     async def test_unknown_member_404(self, auth_client):

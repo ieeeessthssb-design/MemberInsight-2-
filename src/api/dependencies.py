@@ -57,7 +57,14 @@ async def require_officer(current: Officer = Depends(get_current_officer)) -> Of
 
 
 async def require_admin(current: Officer = Depends(get_current_officer)) -> Officer:
-    """RBAC gate: admin role only (officer management)."""
-    if current.role != "admin":
+    """RBAC gate: admin or super_admin (officer management)."""
+    if current.role not in {"admin", "super_admin"}:
         raise HTTPException(status_code=403, detail="Admin role required")
+    return current
+
+
+async def require_super_admin(current: Officer = Depends(get_current_officer)) -> Officer:
+    """RBAC gate: super_admin only (registrations, audit, predefined data)."""
+    if current.role != "super_admin":
+        raise HTTPException(status_code=403, detail="Super admin role required")
     return current

@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.api.dependencies import get_db
 from src.api.crud import participation_crud
 from src.api.schemas.participation import ParticipationCreate, ParticipationUpdate, ParticipationResponse
+from src.api.services.scores import refresh_member_score
 
 router = APIRouter()
 
@@ -25,7 +26,10 @@ async def create_participation(
     part_in: ParticipationCreate,
     db: AsyncSession = Depends(get_db),
 ):
-    return await participation_crud.create(db, member_id=str(member_id), obj_in=part_in)
+    part = await participation_crud.create(db, member_id=str(member_id), obj_in=part_in)
+    # Enrolling in an event changes the member's engagement score.
+    await refresh_member_score(db, member_id)
+    return part
 
 
 @router.get("/members/{member_id}", response_model=list[ParticipationResponse])
@@ -47,3 +51,4 @@ async def delete_participation(
     removed = await participation_crud.remove(db, member_id=str(member_id), event_id=event_id)
     if not removed:
         raise HTTPException(status_code=404, detail="Participation not found")
+    await refresh_member_score(db, member_id)

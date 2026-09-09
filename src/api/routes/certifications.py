@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.api.dependencies import get_db
 from src.api.crud import certification_crud
 from src.api.schemas.certification import CertificationCreate, CertificationUpdate, CertificationResponse
+from src.api.services.scores import refresh_member_score
 
 router = APIRouter()
 
@@ -22,7 +23,10 @@ async def create_certification(
     cert_in: CertificationCreate,
     db: AsyncSession = Depends(get_db),
 ):
-    return await certification_crud.create(db, obj_in=cert_in)
+    cert = await certification_crud.create(db, obj_in=cert_in)
+    # A validated certification is worth +1.5 in the barème.
+    await refresh_member_score(db, cert.member_id)
+    return cert
 
 
 @router.get("/{cert_id}", response_model=CertificationResponse)
@@ -45,7 +49,10 @@ async def update_certification(
     cert = await certification_crud.get(db, cert_id)
     if not cert:
         raise HTTPException(status_code=404, detail="Certification not found")
-    return await certification_crud.update(db, db_obj=cert, obj_in=cert_in)
+    cert = await certification_crud.update(db, db_obj=cert, obj_in=cert_in)
+    # toggling validee changes the points (validated only counts).
+    await refresh_member_score(db, cert.member_id)
+    return cert
 
 
 @router.delete("/{cert_id}", status_code=204)
@@ -56,3 +63,4 @@ async def delete_certification(
     cert = await certification_crud.remove(db, id=cert_id)
     if not cert:
         raise HTTPException(status_code=404, detail="Certification not found")
+    await refresh_member_score(db, cert.member_id)

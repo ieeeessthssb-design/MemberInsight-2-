@@ -81,12 +81,15 @@ class TestRecalculate:
         assert resp.json() == {"recalculated": 1}
 
         scores = (await auth_client.get(f"/api/v1/members/{member_id}/scores")).json()
-        assert len(scores) == 1
-        assert scores[0]["score"] == 3.5
-        assert scores[0]["details"]["events"] == 1
-        assert scores[0]["details"]["certifications"] == 1
-        assert scores[0]["details"]["travel_grants"] == 1
-        assert scores[0]["details"]["inactive"] is False
+        # 1 auto row per mutation (create, participation, cert, grant) + this
+        # manual recalc row; the latest row carries the barème result.
+        assert len(scores) == 5
+        latest = scores[-1]
+        assert latest["score"] == 3.5
+        assert latest["details"]["events"] == 1
+        assert latest["details"]["certifications"] == 1
+        assert latest["details"]["travel_grants"] == 1
+        assert latest["details"]["inactive"] is False
 
     async def test_recalculate_appends_history(self, auth_client):
         member_id = await _create_member(auth_client)
@@ -96,9 +99,11 @@ class TestRecalculate:
         await auth_client.post(RECALC)
 
         scores = (await auth_client.get(f"/api/v1/members/{member_id}/scores")).json()
-        assert len(scores) == 2
-        # Latest calculation wins and both rows carry the same barème result.
-        assert scores[0]["score"] == scores[-1]["score"] == 1.0
+        # create (0.0) + participation auto rows, then the 2 manual recalc rows.
+        assert len(scores) == 4
+        assert scores[0]["score"] == 0.0  # fresh member before any activity
+        # The manual recalc rows carry the barème result after the participation.
+        assert [s["score"] for s in scores[-2:]] == [1.0, 1.0]
 
     async def test_inactive_member_gets_penalty(self, auth_client):
         # Member with no participation at all -> inactivity penalty, clamped to 0.
@@ -106,9 +111,9 @@ class TestRecalculate:
         await auth_client.post(RECALC)
 
         scores = (await auth_client.get(f"/api/v1/members/{member_id}/scores")).json()
-        assert len(scores) == 1
-        assert scores[0]["score"] == 0.0
-        assert scores[0]["details"]["inactive"] is True
+        assert len(scores) == 2  # auto row on create + this manual recalc row
+        assert scores[-1]["score"] == 0.0
+        assert scores[-1]["details"]["inactive"] is True
 
     async def test_single_member_recalculate(self, auth_client):
         m1 = await _create_member(auth_client)
@@ -119,8 +124,10 @@ class TestRecalculate:
         assert resp.status_code == 200
         assert resp.json() == {"recalculated": 1}
 
-        assert len((await auth_client.get(f"/api/v1/members/{m1}/scores")).json()) == 1
-        assert (await auth_client.get(f"/api/v1/members/{m2}/scores")).json() == []
+        # m1: create + participation auto rows + manual recalc = 3 rows.
+        assert len((await auth_client.get(f"/api/v1/members/{m1}/scores")).json()) == 3
+        # m2: only the auto row from its creation.
+        assert len((await auth_client.get(f"/api/v1/members/{m2}/scores")).json()) == 1
 
     async def test_single_member_unknown_returns_404(self, auth_client):
         resp = await auth_client.post(f"{RECALC}/{uuid.uuid4()}")
@@ -145,8 +152,8 @@ class TestRecalculate:
 
         await auth_client.post(RECALC)
         scores = (await auth_client.get(f"/api/v1/members/{member_id}/scores")).json()
-        assert scores[0]["score"] == 2.0  # ORGANIZER_POINTS
-        assert scores[0]["details"]["organizer_events"] == 1
+        assert scores[-1]["score"] == 2.0  # ORGANIZER_POINTS
+        assert scores[-1]["details"]["organizer_events"] == 1
 
     async def test_future_only_activity_is_ignored(self, auth_client):
         # Future event (2027) -> participation ignored, penalty applies.
@@ -173,11 +180,11 @@ class TestRecalculate:
         for _ in range(3):
             await auth_client.post(RECALC)
         scores = (await auth_client.get(f"/api/v1/members/{member_id}/scores")).json()
-        assert len(scores) == 3
+        assert len(scores) == 4  # auto row on create + 3 manual recalc rows
         # All share the same barème result; latest is served first by date.
         assert {s["score"] for s in scores} == {0.0}
         dates = [s["date_calcul"] for s in scores]
-        assert len(set(dates)) == 3  # distinct timestamps = true history
+        assert len(set(dates)) == 4  # distinct timestamps = true history
 
     async def test_details_seniority_reflects_old_member(self, auth_client):
         # A member who joined ~2 years ago accumulates 4 semesters (+2.0)
@@ -189,8 +196,8 @@ class TestRecalculate:
 
         await auth_client.post(RECALC)
         scores = (await auth_client.get(f"/api/v1/members/{member_id}/scores")).json()
-        assert scores[0]["details"]["seniority_semesters"] == 4
-        assert scores[0]["score"] == 1.0 + 4 * 0.5
+        assert scores[-1]["details"]["seniority_semesters"] == 4
+        assert scores[-1]["score"] == 1.0 + 4 * 0.5
 
     async def test_requires_authentication(self, client):
         resp = await client.post(RECALC)

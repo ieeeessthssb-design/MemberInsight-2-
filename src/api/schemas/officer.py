@@ -21,8 +21,8 @@ class OfficerCreate(BaseModel):
     @field_validator("role")
     @classmethod
     def role_must_be_known(cls, value: str) -> str:
-        if value not in {"officer", "admin"}:
-            raise ValueError("role must be 'officer' or 'admin'")
+        if value not in {"officer", "admin", "super_admin"}:
+            raise ValueError("role must be 'officer', 'admin' or 'super_admin'")
         return value
 
 

@@ -29,6 +29,18 @@ async def create_event(
     return await event_crud.create(db, obj_in=event_in)
 
 
+@router.get("/by-slug/{slug}", response_model=EventResponse)
+async def get_event_by_slug(
+    slug: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """Get an event by URL slug (addressable deep links)."""
+    event = await event_crud.get_by_slug(db, slug)
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return event
+
+
 @router.get("/{event_id}", response_model=EventResponse)
 async def get_event(
     event_id: int,

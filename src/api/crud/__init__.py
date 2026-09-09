@@ -5,6 +5,7 @@ from src.api.crud.event import event_crud
 from src.api.crud.participation import participation_crud
 from src.api.crud.travel_grant import travel_grant_crud
 from src.api.crud.engagement import engagement_crud
+from src.api.crud.engagement_vector import engagement_vector_crud
 
 __all__ = [
     "member_crud",
@@ -14,4 +15,5 @@ __all__ = [
     "participation_crud",
     "travel_grant_crud",
     "engagement_crud",
+    "engagement_vector_crud",
 ]

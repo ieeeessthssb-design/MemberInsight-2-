@@ -21,8 +21,8 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
 
     # Initial officer seeded by `python -m src.api.seed`
-    OFFICER_EMAIL: str = "admin@memberinsight.local"
-    OFFICER_PASSWORD: str = "admin1234"
+    OFFICER_EMAIL: str = "admin"
+    OFFICER_PASSWORD: str = "admin"
 
     model_config = {
         "env_file": ".env",

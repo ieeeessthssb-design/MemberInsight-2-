@@ -77,14 +77,14 @@ class TestDashboardStatsEmpty:
         assert len(data["score_distribution"]) == 5
         assert data["top_members"] == []
 
-        # Phase C composition buckets on an empty DB: the fixed 1A-5A year
-        # axis is still served (zero counts, like member_growth), while the
-        # dynamic groups (specialties, skills) are simply empty.
+        # Phase C composition buckets on an empty DB: the fixed year axis
+        # (1A, 2A, 3A, Graduate) is still served (zero counts, like
+        # member_growth), while the dynamic groups (specialties, skills) are
+        # simply empty.
         assert data["members_by_year"] == [
             {"label": "1A", "count": 0},
             {"label": "2A", "count": 0},
             {"label": "3A", "count": 0},
-            {"label": "4A", "count": 0},
             {"label": "5A", "count": 0},
         ]
         assert data["members_by_specialite"] == []
@@ -148,15 +148,18 @@ class TestDashboardStatsSeeded:
         assert total == 2
 
     async def test_members_without_scores_are_excluded(self, auth_client):
+        # Every API-created member gets an automatic score row (0.0 for a
+        # fresh member with no activity), so they all count as scored and
+        # at-risk — previously they were silently excluded from the stats.
         await _create_member(auth_client)
         await _create_member(auth_client)
 
         data = (await auth_client.get(BASE)).json()
         assert data["kpis"]["total_members"] == 2
-        assert data["kpis"]["scored_members"] == 0
-        assert data["kpis"]["avg_engagement"] is None
-        assert data["kpis"]["at_risk_members"] == 0
-        assert data["top_members"] == []
+        assert data["kpis"]["scored_members"] == 2
+        assert data["kpis"]["avg_engagement"] == 0.0
+        assert data["kpis"]["at_risk_members"] == 2
+        assert [t["score"] for t in data["top_members"]] == [0.0, 0.0]
 
     async def test_inactive_members_counted_separately(self, auth_client):
         member_id = await _create_member(auth_client, is_active=False)
@@ -181,9 +184,9 @@ class TestDashboardComposition:
 
         data = (await auth_client.get(BASE)).json()
         years = data["members_by_year"]
-        assert [y["label"] for y in years] == ["1A", "2A", "3A", "4A", "5A"]
+        assert [y["label"] for y in years] == ["1A", "2A", "3A", "5A"]
         counts = {y["label"]: y["count"] for y in years}
-        assert counts == {"1A": 1, "2A": 0, "3A": 2, "4A": 0, "5A": 1}
+        assert counts == {"1A": 1, "2A": 0, "3A": 2, "5A": 1}
 
     async def test_members_by_specialite_count_desc_then_alpha(self, auth_client):
         await _create_member(auth_client, specialite="Data")

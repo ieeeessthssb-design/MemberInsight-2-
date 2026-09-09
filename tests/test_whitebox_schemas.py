@@ -85,7 +85,7 @@ class TestMemberSchemaInternals:
     def test_response_model_has_uuid_type(self):
         """Response schema should have UUID type for id."""
         r = MemberResponse(
-            id=uuid.uuid4(), nom="X", prenom="Y", email="x@y.com",
+            id=uuid.uuid4(), slug="abc12345-x-y", nom="X", prenom="Y", email="x@y.com",
             annee="1A", specialite="AI", date_adhesion=date(2024, 1, 1)
         )
         assert isinstance(r.id, uuid.UUID)
@@ -94,7 +94,7 @@ class TestMemberSchemaInternals:
         """Response model should serialize with mode='json' for JSON-compatible output."""
         uid = uuid.uuid4()
         r = MemberResponse(
-            id=uid, nom="X", prenom="Y", email="x@y.com",
+            id=uid, slug="abc12345-x-y", nom="X", prenom="Y", email="x@y.com",
             annee="1A", specialite="AI", date_adhesion=date(2024, 1, 1)
         )
         dumped = r.model_dump(mode="json")
@@ -162,7 +162,7 @@ class TestEventSchemaInternals:
         assert dumped == {"type": "Conference"}
 
     def test_response_serialization(self):
-        r = EventResponse(id=1, titre="T", date=date(2026, 1, 1), type="Workshop")
+        r = EventResponse(id=1, slug="t-000001", titre="T", date=date(2026, 1, 1), type="Workshop")
         assert r.model_dump()["id"] == 1
 
 

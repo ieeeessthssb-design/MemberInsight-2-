@@ -64,7 +64,7 @@ class TestMemberUpdate:
 class TestMemberResponse:
     def test_from_attributes(self):
         m = MemberResponse(
-            id=uuid.uuid4(), nom="Dupont", prenom="Jean",
+            id=uuid.uuid4(), slug="abc12345-jean-dupont", nom="Dupont", prenom="Jean",
             email="jean@test.com", annee="3A", specialite="AI",
             date_adhesion=date(2024, 1, 15), is_active=True
         )

@@ -17,6 +17,7 @@ from src.api.schemas.officer import (
     TokenResponse,
 )
 from src.api.security import create_access_token, hash_password, verify_password
+from src.api.services import audit
 
 router = APIRouter()
 
@@ -45,6 +46,14 @@ async def register_officer(
     db.add(officer)
     await db.commit()
     await db.refresh(officer)
+    await audit.log_action(
+        db,
+        officer=current,
+        action="officer.created",
+        target=f"officer:{officer.id}",
+        detail=officer.email,
+    )
+    await db.commit()
     return officer
 
 
@@ -65,8 +74,19 @@ async def login(
     if officer is None or not verify_password(
         credentials.password, officer.password_hash
     ):
+        await audit.log_action(
+            db,
+            officer=None,
+            action="login.failed",
+            target=f"email:{credentials.email.strip().lower()[:100]}",
+        )
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
+    await audit.log_action(
+        db,
+        officer=officer,
+        action="login",
+    )
     return TokenResponse(access_token=create_access_token(str(officer.id)))
 
 
@@ -74,3 +94,13 @@ async def login(
 async def me(current: Officer = Depends(get_current_officer)):
     """Return the profile of the authenticated officer."""
     return current
+
+
+@router.post("/logout")
+async def logout(
+    db: AsyncSession = Depends(get_db),
+    current: Officer = Depends(get_current_officer),
+):
+    """Record a logout event (JWTs are stateless; the client drops the token)."""
+    await audit.log_action(db, officer=current, action="logout")
+    return {"detail": "logged out"}

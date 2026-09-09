@@ -52,7 +52,7 @@ SCORE_BANDS = [
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 # Canonical academic years (cahier des charges: 1A-5A).
-YEAR_ORDER = ["1A", "2A", "3A", "4A", "5A"]
+YEAR_ORDER = ["1A", "2A", "3A", "5A"]  # 1st, 2nd, 3rd, Graduate
 
 TOP_SKILLS_LIMIT = 10
 

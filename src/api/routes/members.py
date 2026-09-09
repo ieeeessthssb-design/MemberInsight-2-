@@ -6,7 +6,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.dependencies import get_db
-from src.api.crud import member_crud
+import csv
+import io
+
+from fastapi.responses import StreamingResponse
+
+from src.api.crud import member_crud, skill_crud
 from src.api.models import (
     Certification,
     EngagementScore,
@@ -16,7 +21,13 @@ from src.api.models import (
     MemberSkill,
     Skill,
 )
-from src.api.schemas.member import MemberCreate, MemberUpdate, MemberResponse
+from src.api.schemas.member import (
+    ExtendedMemberQuery,
+    MemberCreate,
+    MemberExportRow,
+    MemberUpdate,
+    MemberResponse,
+)
 from src.api.schemas.profile import (
     MemberProfile,
     ProfileCertification,
@@ -31,8 +42,20 @@ from src.api.services.recommendations import (
     UPCOMING_EVENTS_LIMIT,
     build_recommendations,
 )
+from src.api.services.scores import refresh_member_score
 
 router = APIRouter()
+
+
+async def _member_skill_rows(db: AsyncSession, member_id: uuid.UUID) -> list[Skill]:
+    """Fresh query of a member's skills (avoids stale relationship state)."""
+    result = await db.execute(
+        select(Skill)
+        .join(MemberSkill, MemberSkill.skill_id == Skill.id)
+        .where(MemberSkill.member_id == member_id)
+        .order_by(Skill.nom)
+    )
+    return list(result.scalars().all())
 
 
 @router.get("/", response_model=list[MemberResponse])
@@ -40,13 +63,31 @@ async def list_members(
     skip: int = 0,
     limit: int = 100,
     active_only: bool = False,
+    annee: str | None = None,
+    specialite: str | None = None,
+    search: str | None = None,
+    status: str | None = None,
+    skills: str | None = None,
     db: AsyncSession = Depends(get_db),
 ):
-    """List all members with pagination."""
-    if active_only:
-        members = await member_crud.get_active(db, skip=skip, limit=limit)
-    else:
-        members = await member_crud.get_multi(db, skip=skip, limit=limit)
+    """List all members with pagination and combinable filters (Phase E).
+
+    ``annee``, ``specialite``, ``status`` and ``skills`` filter exact for
+    the CSV-export path.  ``search`` is a loose name/email match (case-
+    insensitive prefix).  Filters are combined with AND semantics.
+
+    The ``active_only`` query param is deprecated in favour of
+    ``?status=Active`` but remains supported for backward compatibility.
+    """
+    q = ExtendedMemberQuery(
+        annee=annee,
+        specialite=specialite,
+        search=search,
+        status=status,
+        skills=skills,
+        active_only=active_only,
+    )
+    members = await member_crud.search_multi(db, q, skip=skip, limit=limit)
     return members
 
 
@@ -59,7 +100,22 @@ async def create_member(
     existing = await member_crud.get_by_email(db, email=member_in.email)
     if existing:
         raise HTTPException(status_code=409, detail="Email already registered")
-    return await member_crud.create(db, obj_in=member_in)
+    member = await member_crud.create(db, obj_in=member_in)
+    # Seed the score cache so a brand-new member has a 0.0 score row.
+    await refresh_member_score(db, member.id)
+    return member
+
+
+@router.get("/by-slug/{slug}", response_model=MemberResponse)
+async def get_member_by_slug(
+    slug: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """Get a member by URL slug (non-guessable deep links)."""
+    member = await member_crud.get_by_slug(db, slug)
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    return member
 
 
 @router.get("/{member_id}", response_model=MemberResponse)
@@ -84,7 +140,10 @@ async def update_member(
     member = await member_crud.get(db, member_id)
     if not member:
         raise HTTPException(status_code=404, detail="Member not found")
-    return await member_crud.update(db, db_obj=member, obj_in=member_in)
+    member = await member_crud.update(db, db_obj=member, obj_in=member_in)
+    # Membership data (is_active, date_adhesion) feeds the barème.
+    await refresh_member_score(db, member.id)
+    return member
 
 
 @router.delete("/{member_id}", status_code=204)
@@ -110,6 +169,50 @@ async def get_member_skills(
     if not member:
         raise HTTPException(status_code=404, detail="Member not found")
     return [ms.skill for ms in member.skills]
+
+
+@router.post("/{member_id}/skills/{skill_id}", response_model=list[SkillResponse], status_code=201)
+async def assign_skill_to_member(
+    member_id: uuid.UUID,
+    skill_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    """Attach a skill to a member (idempotent)."""
+    member = await member_crud.get(db, member_id)
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    skill = await skill_crud.get(db, skill_id)
+    if not skill:
+        raise HTTPException(status_code=404, detail="Skill not found")
+    existing = (
+        await db.execute(
+            select(MemberSkill).where(
+                MemberSkill.member_id == member_id,
+                MemberSkill.skill_id == skill_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is None:
+        await skill_crud.add_member_skill(db, member_id=str(member_id), skill_id=skill_id)
+    return await _member_skill_rows(db, member_id)
+
+
+@router.delete("/{member_id}/skills/{skill_id}", response_model=list[SkillResponse])
+async def remove_skill_from_member(
+    member_id: uuid.UUID,
+    skill_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    """Detach a skill from a member."""
+    member = await member_crud.get(db, member_id)
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    removed = await skill_crud.remove_member_skill(
+        db, member_id=str(member_id), skill_id=skill_id
+    )
+    if not removed:
+        raise HTTPException(status_code=404, detail="Skill not attached to this member")
+    return await _member_skill_rows(db, member_id)
 
 
 @router.get("/{member_id}/certifications", response_model=list[CertificationResponse])
@@ -190,6 +293,7 @@ async def get_member_profile(
         specialite=member.specialite,
         date_adhesion=member.date_adhesion,
         is_active=member.is_active,
+        photo=member.photo,
         skills=list(skill_names),
         certifications=[
             ProfileCertification(

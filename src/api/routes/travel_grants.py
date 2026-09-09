@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.api.dependencies import get_db
 from src.api.crud import travel_grant_crud
 from src.api.schemas.travel_grant import TravelGrantCreate, TravelGrantUpdate, TravelGrantResponse
+from src.api.services.scores import refresh_member_score
 
 router = APIRouter()
 
@@ -28,7 +29,10 @@ async def create_travel_grant(
     grant_in: TravelGrantCreate,
     db: AsyncSession = Depends(get_db),
 ):
-    return await travel_grant_crud.create(db, member_id=str(member_id), obj_in=grant_in)
+    grant = await travel_grant_crud.create(db, member_id=str(member_id), obj_in=grant_in)
+    # A Travel Grant application is worth +1 in the barème (any status).
+    await refresh_member_score(db, member_id)
+    return grant
 
 
 @router.get("/members/{member_id}", response_model=list[TravelGrantResponse])

@@ -9,6 +9,8 @@ from datetime import date
 
 import pytest
 
+from src.api.models import Member
+
 
 # ─── Health ────────────────────────────────────────────────────────────────────
 
@@ -154,11 +156,15 @@ class TestMembersAPI:
     # -- Nested: Scores --
 
     async def test_get_member_scores_empty(self, auth_client):
+        # A member created through the API gets an automatic score cache row
+        # (auto-recompute), so "scores" is never empty for an API-created member.
         create_resp = await auth_client.post(f"{self.BASE}/", json=self._member_payload())
         member_id = create_resp.json()["id"]
         resp = await auth_client.get(f"{self.BASE}/{member_id}/scores")
         assert resp.status_code == 200
-        assert resp.json() == []
+        rows = resp.json()
+        assert len(rows) == 1
+        assert rows[0]["member_id"] == member_id
 
 
 # ─── Skills ────────────────────────────────────────────────────────────────────
@@ -547,9 +553,21 @@ class TestEngagementAPI:
         assert resp.status_code == 200
         assert resp.json()["score"] == 85.5
 
-    async def test_get_member_score_not_found(self, auth_client):
-        member_id = await self._create_member(auth_client)
-        resp = await auth_client.get(f"{self.BASE}/members/{member_id}")
+    async def test_get_member_score_not_found(self, auth_client, db_session):
+        # A member inserted directly in the DB (no API hook) has no score row.
+        member = Member(
+            id=uuid.uuid4(),
+            nom="Ghost",
+            prenom="No",
+            email=f"ghost.{uuid.uuid4().hex[:8]}@test.com",
+            annee="2A",
+            specialite="ML",
+            date_adhesion=date(2025, 3, 1),
+            is_active=True,
+        )
+        db_session.add(member)
+        await db_session.flush()
+        resp = await auth_client.get(f"{self.BASE}/members/{member.id}")
         assert resp.status_code == 404
 
     async def test_update_score(self, auth_client):
@@ -565,10 +583,22 @@ class TestEngagementAPI:
         assert resp.status_code == 200
         assert resp.json()["score"] == 92.0
 
-    async def test_update_score_not_found(self, auth_client):
-        member_id = await self._create_member(auth_client)
+    async def test_update_score_not_found(self, auth_client, db_session):
+        # A member inserted directly in the DB (no API hook) has no score row.
+        member = Member(
+            id=uuid.uuid4(),
+            nom="Ghost",
+            prenom="No",
+            email=f"ghost.{uuid.uuid4().hex[:8]}@test.com",
+            annee="2A",
+            specialite="ML",
+            date_adhesion=date(2025, 3, 1),
+            is_active=True,
+        )
+        db_session.add(member)
+        await db_session.flush()
         resp = await auth_client.put(
-            f"{self.BASE}/members/{member_id}",
+            f"{self.BASE}/members/{member.id}",
             json={"score": 50.0},
         )
         assert resp.status_code == 404

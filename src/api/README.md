@@ -110,7 +110,7 @@ Open **http://localhost:8000/docs** for interactive Swagger UI.
 
 All member-data routes (`/members*`, `/skills*`, `/certifications*`, `/events*`, `/participations*`, `/travel-grants*`, `/engagement-scores*`, `/stats*`) require an `Authorization: Bearer <token>` header; `401` without a valid token. `/health` and `/auth/*` are public.
 
-`python -m src.api.seed` creates the initial **admin** officer (`OFFICER_EMAIL` / `OFFICER_PASSWORD` env vars, dev defaults `admin@memberinsight.local` / `admin1234`). Change `SECRET_KEY` in `.env` for any real deployment.
+`python -m src.api.seed` creates the initial **admin** officer (`OFFICER_EMAIL` / `OFFICER_PASSWORD` env vars, dev defaults `admin` / `admin`). Change `SECRET_KEY` in `.env` for any real deployment.
 
 ### Participations
 

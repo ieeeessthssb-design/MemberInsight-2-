@@ -27,7 +27,7 @@ class Officer(Base):
     nom: Mapped[str] = mapped_column(String(100), nullable=False)
     role: Mapped[str] = mapped_column(
         String(20), nullable=False, server_default="officer"
-    )  # "officer" | "admin"
+    )  # "officer" | "admin" | "super_admin"
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), nullable=False
     )

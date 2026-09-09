@@ -5,7 +5,10 @@ from src.api.models.event import Event
 from src.api.models.participation import EventParticipation
 from src.api.models.travel_grant import TravelGrantApplication
 from src.api.models.engagement import EngagementScore
+from src.api.models.engagement_vector import EngagementVector
 from src.api.models.officer import Officer
+from src.api.models.registration import RegistrationRequest, AuditLog
+from src.api.models.specialty import Specialty
 
 __all__ = [
     "Member",
@@ -16,5 +19,9 @@ __all__ = [
     "EventParticipation",
     "TravelGrantApplication",
     "EngagementScore",
+    "EngagementVector",
     "Officer",
+    "RegistrationRequest",
+    "AuditLog",
+    "Specialty",
 ]
