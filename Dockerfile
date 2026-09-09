@@ -26,6 +26,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Application code + built frontend
 COPY src/ ./src/
+COPY --from=frontend_build /build/dist ./src/frontend/dist
 
 # Non-root user for security
 RUN useradd --create-home appuser
