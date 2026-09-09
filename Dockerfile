@@ -3,6 +3,7 @@ FROM node:20-slim AS frontend_build
 
 WORKDIR /build
 COPY src/frontend/package.json src/frontend/vite.config.js ./
+COPY src/frontend/postcss.config.js src/frontend/tailwind.config.js ./
 COPY src/frontend/index.html ./
 COPY src/frontend/src ./src
 COPY src/frontend/public ./public
