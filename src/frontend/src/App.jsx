@@ -19,7 +19,9 @@ import {
   Trash2,
   UserPlus,
   ScrollText,
-  Database
+  Database,
+  Menu,
+  X
 } from 'lucide-react';
 import {
   AddMemberPage,
@@ -254,6 +256,9 @@ export default function App() {
   const [membersLoading, setMembersLoading] = useState(false); // member list/filter refetch
   const [eventsLoading, setEventsLoading] = useState(false); // events list fetch
   const [eventDetailLoading, setEventDetailLoading] = useState(false); // deep-link event resolution
+  // Mobile navigation: off-canvas drawer (< md) opened by the topbar hamburger.
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const closeDrawer = () => setDrawerOpen(false);
 
   // ── Officer authentication (JWT) ────────────────────────────
   const [token, setToken] = useState(() => localStorage.getItem('token'));
@@ -1025,11 +1030,65 @@ export default function App() {
     );
   }
 
+  // Mobile navigation drawer (< md): same links as the desktop sidebar.
+  const renderNavButtons = (onNavigate) => (
+    <nav className="space-y-1">
+      <button 
+        onClick={() => { onNavigate('dashboard'); }}
+        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'dashboard' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+      >
+        <LayoutDashboard size={18} /> Dashboard
+      </button>
+      <button 
+        onClick={() => { onNavigate('members'); }}
+        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'members' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+      >
+        <Users size={18} /> Members
+      </button>
+      <button 
+        onClick={() => { onNavigate('engagement'); }}
+        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'engagement' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+      >
+        <TrendingUp size={18} /> Engagement
+      </button>
+      <button 
+        onClick={() => { onNavigate('events'); loadEventsCache(); }}
+        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'events' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+      >
+        <CalendarDays size={18} /> Events
+      </button>
+
+      {officer && officer.role === 'super_admin' && (
+        <>
+          <p className="text-xs font-semibold text-slate-400 px-3 mt-6 mb-3 uppercase tracking-wider">Administration</p>
+          <button
+            onClick={() => { onNavigate('registrations'); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'registrations' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+          >
+            <UserPlus size={18} /> Registrations
+          </button>
+          <button
+            onClick={() => { onNavigate('audit'); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'audit' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+          >
+            <ScrollText size={18} /> Activity Log
+          </button>
+          <button
+            onClick={() => { onNavigate('predefined'); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'predefined' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+          >
+            <Database size={18} /> Predefined Data
+          </button>
+        </>
+      )}
+    </nav>
+  );
+
   return (
     <div className="flex h-screen bg-slate-50 font-sans text-slate-800 overflow-hidden">
       
-      {/* 1. SIDEBAR */}
-      <aside className="w-64 bg-white border-r border-slate-200 flex flex-col justify-between hidden md:flex shrink-0">
+      {/* 1. SIDEBAR (desktop) */}
+      <aside className="w-64 bg-white border-r border-slate-200 flex-col justify-between hidden md:flex shrink-0">
         <div>
           <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-100">
             <div className="bg-blue-600 text-white p-2 rounded-xl font-bold text-sm">MI</div>
@@ -1041,59 +1100,7 @@ export default function App() {
 
           <div className="px-4 py-6">
             <p className="text-xs font-semibold text-slate-400 px-3 mb-3 uppercase tracking-wider">Main</p>
-            <nav className="space-y-1">
-              <button 
-                onClick={() => goToView('dashboard')}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'dashboard' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
-              >
-                <LayoutDashboard size={18} /> Dashboard
-              </button>
-              <button 
-                onClick={() => goToView('members')}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'members' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
-              >
-                <Users size={18} /> Members
-              </button>
-              <button 
-                onClick={() => goToView('engagement')}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'engagement' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
-              >
-                <TrendingUp size={18} /> Engagement
-              </button>
-              <button 
-                onClick={() => { goToView('events'); loadEventsCache(); }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'events' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
-              >
-                <CalendarDays size={18} /> Events
-              </button>
-
-              {officer && officer.role === 'super_admin' && (
-                <>
-                  <p className="text-xs font-semibold text-slate-400 px-3 mt-6 mb-3 uppercase tracking-wider">Administration</p>
-                  <button
-                    onClick={() => goToView('registrations')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'registrations' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
-                  >
-                    <UserPlus size={18} /> Registrations
-                  </button>
-                  <button
-                    onClick={() => goToView('audit')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'audit' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
-                  >
-                    <ScrollText size={18} /> Activity Log
-                  </button>
-                  <button
-                    onClick={() => goToView('predefined')}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'predefined' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
-                  >
-                    <Database size={18} /> Predefined Data
-                  </button>
-                </>
-              )}
-
-            </nav>
-
-
+            {renderNavButtons((view) => goToView(view))}
           </div>
         </div>
 
@@ -1116,7 +1123,14 @@ export default function App() {
       <main className="flex-1 flex flex-col h-screen overflow-y-auto">
         
         {/* Topbar */}
-        <header className="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-end sticky top-0 z-20">
+        <header className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between sticky top-0 z-20">
+          <button
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open navigation menu"
+            className="md:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+          >
+            <Menu size={22} />
+          </button>
           <div className="flex items-center gap-4">
             {apiStatus !== 'connecting' && (
               <span className={`text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${apiStatus === 'live' ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
@@ -1141,6 +1155,59 @@ export default function App() {
             </div>
           </div>
         </header>
+
+        {/* Mobile drawer (< md): off-canvas nav with overlay. */}
+        {drawerOpen && (
+          <div className="md:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Navigation">
+            <button
+              aria-label="Close navigation menu"
+              onClick={closeDrawer}
+              className="absolute inset-0 w-full h-full bg-slate-900/40"
+            />
+            <div className="absolute left-0 top-0 h-full w-72 max-w-[85vw] bg-white shadow-2xl flex flex-col">
+              <div className="flex items-center justify-between px-4 py-4 border-b border-slate-100">
+                <div className="flex items-center gap-3">
+                  <div className="bg-blue-600 text-white p-2 rounded-xl font-bold text-sm">MI</div>
+                  <div>
+                    <h1 className="font-bold text-slate-900 leading-tight text-sm">MemberInsight</h1>
+                    <span className="text-xs text-slate-400">IEEE ESSTHS</span>
+                  </div>
+                </div>
+                <button
+                  onClick={closeDrawer}
+                  aria-label="Close navigation panel"
+                  className="p-2 text-slate-400 hover:bg-slate-100 rounded-xl transition-colors"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <div className="px-4 py-6 overflow-y-auto flex-1">
+                <p className="text-xs font-semibold text-slate-400 px-3 mb-3 uppercase tracking-wider">Main</p>
+                {renderNavButtons((view) => { goToView(view); closeDrawer(); })}
+              </div>
+              <div className="p-4 border-t border-slate-100 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-sm">
+                    {officer ? officer.nom.charAt(0) : 'O'}
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-900 leading-tight max-w-[140px] truncate">
+                      {officer ? officer.nom : 'Officer'}
+                    </p>
+                    <p className="text-xs text-slate-400">IEEE {officer && officer.role === 'admin' ? 'Admin' : 'Officer'}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  title="Sign out"
+                  className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                >
+                  <LogOut size={18} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Dynamic Views Content */}
         {currentView === 'registrations' && officer?.role === 'super_admin' ? (
@@ -1168,7 +1235,7 @@ export default function App() {
             busy={adminBusy}
           />
         ) : page?.name === 'addMember' ? (
-          <div className="p-8">
+          <div className="p-4 sm:p-8">
             <AddMemberPage
               onSave={handleCreateMemberPage}
               onCancel={() => goToView('members')}
@@ -1177,7 +1244,7 @@ export default function App() {
             />
           </div>
         ) : page?.name === 'addEvent' ? (
-          <div className="p-8">
+          <div className="p-4 sm:p-8">
             <AddEventPage
               members={members}
               onSave={handleCreateEventPage}
@@ -1185,7 +1252,7 @@ export default function App() {
             />
           </div>
         ) : page?.name === 'eventDetail' ? (
-          <div className="p-8">
+          <div className="p-4 sm:p-8">
             {(() => {
               const ev = (eventDetailInfo && eventDetailInfo.id === page.eventId)
                 ? eventDetailInfo
@@ -1209,7 +1276,7 @@ export default function App() {
             })()}
           </div>
         ) : page?.name === 'memberDetail' ? (
-          <div className="p-8">
+          <div className="p-4 sm:p-8">
             {profile ? (
               <MemberDetailPage
                 key={page.memberId}
@@ -1239,7 +1306,7 @@ export default function App() {
           
           /* DASHBOARD VIEW */
           (stats || apiStatus === 'offline') ? (
-          <div className="p-8 space-y-6">
+          <div className="p-4 sm:p-8 space-y-6">
             <div className="flex justify-between items-center">
               <div>
                 <h2 className="text-2xl font-bold text-slate-900">Dashboard</h2>
@@ -1247,7 +1314,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                 <div className="flex justify-between items-start mb-4">
                   <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl"><Users size={20} /></div>
@@ -1285,7 +1352,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
               <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                 <div className="flex justify-between items-center">
                   <div>
@@ -1320,7 +1387,7 @@ export default function App() {
             </div>
 
             {/* Phase C — member composition & skills charts */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
 
               {/* Members by Year — donut */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
@@ -1417,8 +1484,8 @@ export default function App() {
         ) : currentView === 'events' ? (
 
           /* EVENTS VIEW */
-          <div className="p-8 space-y-6">
-            <div className="flex items-center justify-between gap-4">
+          <div className="p-4 sm:p-8 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-bold text-slate-900">Events</h2>
                 <p className="text-xs text-slate-400">All IEEE ESSTHS branch events</p>
@@ -1437,7 +1504,7 @@ export default function App() {
             ) : eventsCache.length === 0 ? (
               <p className="text-sm text-slate-400">No events yet{isLive ? ' — create the first one!' : ' (API offline)'}</p>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
                 {eventsCache.map((ev) => (
                   <button
                     key={ev.id}
@@ -1462,8 +1529,8 @@ export default function App() {
         ) : currentView === 'members' ? (
 
           /* MEMBERS VIEW */
-          <div className="flex flex-1 overflow-hidden">
-            <div className="w-64 bg-white border-r border-slate-200 p-6 overflow-y-auto space-y-6">
+          <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+            <div className="w-full md:w-64 shrink-0 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 sm:p-6 overflow-y-auto max-h-64 md:max-h-none space-y-6">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-slate-900 text-sm">Filters</h3>
                 {(selectedYear || selectedStatus || selectedCommittee) && (
@@ -1527,9 +1594,9 @@ export default function App() {
               )}
             </div>
 
-            <div className="flex-1 p-8 overflow-y-auto bg-slate-50 space-y-6">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex-1">
+            <div className="flex-1 p-4 sm:p-8 overflow-y-auto bg-slate-50 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex-1 min-w-[140px]">
                   <h2 className="text-xl font-bold text-slate-900">Members Explorer</h2>
                   <p className="text-xs text-slate-400">Aug 5, 2026</p>
                 </div>
@@ -1600,7 +1667,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 {membersLoading && filteredMembers.length === 0 ? (
                   <MembersSkeleton />
                 ) : filteredMembers.length > 0 ? (
@@ -1613,7 +1680,7 @@ export default function App() {
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && isLive) goToMember(member);
                       }}
-                      className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 cursor-pointer hover:border-blue-300 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                      className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 cursor-pointer hover:border-blue-300 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/30 min-w-0"
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
@@ -1670,7 +1737,7 @@ export default function App() {
         ) : (
 
           /* ENGAGEMENT VIEW (مع الـ Trend المتحرك، والـ Heatmap، والـ Leaderboard) */
-          <div className="p-8 space-y-6">
+          <div className="p-4 sm:p-8 space-y-6">
             <div className="flex justify-between items-center">
               <div>
                 <h2 className="text-2xl font-bold text-slate-900">Engagement Analytics</h2>
@@ -1679,7 +1746,7 @@ export default function App() {
             </div>
 
             {/* Engagement Top 4 Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                 <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl w-fit mb-3"><TrendingUp size={20} /></div>
                 <h3 className="text-3xl font-bold text-slate-900">7.0</h3>
@@ -1710,7 +1777,7 @@ export default function App() {
             </div>
 
             {/* Monthly Activity Trend & Score Distribution */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               
               {/* Monthly Activity Trend (متحرك بالـ Hover والتولتيب كيف ما طلبت) */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 relative">
@@ -1813,7 +1880,7 @@ export default function App() {
             </div>
 
             {/* Engagement by Committee & Top Contributors Leaderboard */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                 <h3 className="font-bold text-slate-900 text-sm">Engagement by Committee</h3>
