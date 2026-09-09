@@ -1,0 +1,168 @@
+
+===== PAGE 1 =====
+
+PROJET3-DataScience+DashboardWeb
+Memberlnsight
+Plateformed'analyseetdeconnaissancedesmembresIEEEESsTHS
+SDGsassocies:SDG4-Educationdequalite|SDG16-Gouvemance
+transparente|SDG9-Innovation
+1.Presentation
+MemberlnsightestundashboardwebanalytiquereserveauxofficersdeIEEEESSTHS.llpermet
+devisualiserlesdonnees desmembres,decalculerunscored'engagementautomatique,de
+filtreretrechercherdesprofils,etdegenererdesrapports.LeprojetcombinedatasciencePython
+etdeveloppementfrontendReact.
+2.objectifspedagogiques
+CollecteetnettoyagededonneesreellesavecPython+Pandas
+Pipelinesd'analysereproductibles(JupyterNotebooks)
+APIbackendPythonavecFastAPI
+VisualisationsinteractivesavecReact+Recharts
+Scoringsimplebasesurdesreglesmetier
+Authentificationsecuriseereserveeauxofficers
+3.Perimetrefonctionnel
+MVP-Fonctionnalites obligatoires
+3.1Dashboardprincipal
+Vued'ensemble:Membrestotaux,actifs,repartitionparanneeetspecialite
+Graphiquesinteractifs:Camembertsethistogrammesdecompositiondelabranche
+Evolutiontemporelle:Courbedunombredemembresparmois/semestre
+Topcompetences:Histogrammedescompetenceslesplusrepresentees
+3.2Profilmembre&score d'engagement
+Fichemembre:Nom,promo,specialite,evenements,certifications
+
+===== PAGE 2 =====
+
+Scored'engagement:Score0-10calculeautomatiquementselonlebaremeci-
+dessous
+Recommandations:Suggestionsdecertificationsoufomationsselonleprofil
+3.3Recherche&filtrage
+Recherche:Parnom,specialite,annee,competenceouniveau d'engagement
+Filtrescombinables:Exemple:membres2eanneeCSavecscore>7/10
+Exportcsv:Telechargementduresultatdelarecherche
+BoNus-Fonctionnalites avancees(si temps disponible)
+RapportsPDFautomatiques:RapportmensuelSB,post-evenement,Travel Granten
+unclic
+Graphedereseau:Liensentremembres(collaborations,groupesdeprojetcommuns)
+Predictiond'attrition:Membresarisquedinactivite-modeleMLsimple
+Clustering:Regroupementdesmembresparprofilsimilaire(k-means)
+4.Baremeduscored'engagement
+Critere
+Points
+Description
+Participationaun
++1pt
+ParevenementIEEEassiste
+evenement
+Role dans un comite
++2pts
+Membreduncomite
+d'organisation
+CertificationIEEEobtenue
++1.5pts
+Par certification validee
+CandidatureTravel Grant
++1pt
+Peu importeleresultat
+soumise
+Anciennetedansla
++0.5/semestre
+Depuisladated'adhesion
+branche
+Inactivite>3mois
+-1pt
+Sansparticipationa aucune
+activite
+5.Architecturetechnique
+Composant
+Technologie
+Role
+Analysededonnees
+Python+Pandas+Scikit-
+Nettoyage,transformation,
+learn
+scoring
+Notebooks
+JupyterNotebooks
+Explorationetdocumentation
+
+===== PAGE 3 =====
+
+APIbackend
+FastAPI(Python)
+Exposition desdonnees au
+frontend
+Base dedonnees
+PostgreSQL
+Stockagedes donnees
+membres
+Frontend
+React.js+Recharts
+Dashboardinteractif,
+visualisations
+Auth
+JWTouSupabaseAuth
+Accesreserveauxofficers
+Generation PDF(bonus)
+ReportLab ouWeasyPrint
+Exportrapportsautomatiques
+6.Planning （8semaines)
+Phase
+Sem.
+Livrables
+Cadrage&donnees
+S1
+Formatdedonneesdefini,
+donneesdetestgenerees
+PipelinePython
+S1-S3
+NotebooksPandas:
+nettoyage,analyse,score
+d'engagement
+APIbackendFastAPI
+S3-S4
+Endpoints membres,scores,
+statistiques agregees
+Frontenddashboard
+S4-S6
+Graphiques interactifs,
+tableau debord,fiche
+membre
+Recherche&filtrage
+S6-S7
+Moteurderecherche,filtres,
+exportCSV
+Tests&polish
+S7
+Tests,securite auth,
+corrections interface
+Rapport&soutenance
+S8
+RapportPFEfinalise,pitch+
+demo
+7.Livrablesfinaux
+1.CodesourcesurGitHub(notebooks+FastAPI+React)
+2.
+Dashboardwebdeploye(Vercel/Render)oudemolocaledocumentee
+3.
+NotebooksJupytercommentesdocumentanttouteI'analyse
+4.
+Documentationtechnique(schemaBDD,endpointsAPI)
+5.
+RapportdestageformatPFE
+6.Presentationdesoutenanceavecdemolivedudashboard
+
+===== PAGE 4 =====
+
+8.Criteres d'evaluation
+Critere
+Ponderation
+Pertinence etrichesse desanalyses
+25%
+Qualitedesvisualisationsetdel'interface
+25%
+Qualiteducodeetreproductibilite
+20%
+Rapport destage
+15%
+Soutenanceetdemo
+15%
+Lesdonneesreellesdesmembressontconfidentielles.Accesreserveauxofficers
+uniquement.Lesdonneesdetestpeuventetregenereessynthetiquement.

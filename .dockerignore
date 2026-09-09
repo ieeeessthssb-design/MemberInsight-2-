@@ -1,0 +1,23 @@
+# Keep the build context small (faster uploads to Render)
+.git
+.github
+.venv
+venv
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
+.coverage
+htmlcov
+docs
+notebooks
+tests
+node_modules
+src/frontend/dist
+src/frontend/node_modules
+.env
+.env.*
+*.log
+.ai_instructions
+.agents
+.claude

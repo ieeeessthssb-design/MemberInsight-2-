@@ -1,0 +1,149 @@
+# Deploying MemberInsight — Render (app) + Neon (Postgres)
+
+100% free tier, no credit card. The API and the built React app run in **one
+Render web service** (same origin, no CORS), backed by a **Neon Postgres**
+database. Schema + super-admin bootstrap on every deploy via
+`python -m src.api.init_db` (idempotent).
+
+---
+
+## Part 1 — Neon (database, ~3 min)
+
+1. Go to **https://neon.com** → **Sign Up** (GitHub or Google — no card).
+2. Create a project → name it `memberinsight`.
+   - Region: pick the one closest to you (e.g. `EU Frankfurt` if you're in
+     Tunisia — Render's free region is also in Frankfurt, which keeps
+     latency between app and DB low).
+3. In the dashboard, find **Connection string** (or "Connect"/"Connection
+   Details") → choose **pooled connection** → copy it. It looks like:
+
+   ```
+   postgresql://USER:PASSWORD@ep-xxxx-pooler.eu-central-1.aws.neon.tech/neondb
+   ```
+
+4. **Convert it to the asyncpg form** the app needs (driver prefix +
+   database name + SSL flag):
+
+   ```
+   postgresql+asyncpg://USER:PASSWORD@ep-xxxx-pooler.eu-central-1.aws.neon.tech/memberinsight?sslmode=require
+   ```
+
+   Three edits: `postgresql` → `postgresql+asyncpg`, `neondb` →
+   `memberinsight` (keep the host unchanged), append `?sslmode=require`.
+   Save this string — Part 3 step 7 needs it. Keep it private (it *is* the
+   password).
+
+> **Pooled vs direct:** use the **pooled** host (`...-pooler...`) — the free
+> plan has a small connection limit and the pooler handles the app's
+> bursts. The seed script may prefer the **direct** host if you ever see
+> "too many connections" during seeding (it opens several sessions).
+
+---
+
+## Part 2 — Repo is already prepared
+
+These files are already in the repo (done and tested):
+
+| File | Role |
+|---|---|
+| `Dockerfile` | Builds the React app (node stage), then a Python image that serves **API + SPA** on `$PORT` |
+| `render.yaml` | Render blueprint (free plan, health check, env vars) |
+| `src/api/init_db.py` | Creates missing tables + super-admin on boot (idempotent) |
+| `src/api/main.py` | Serves `src/frontend/dist` when it exists (SPA fallback) |
+| `.dockerignore` | Keeps the build context small |
+
+The container **start command** is:
+`python -m src.api.init_db && uvicorn src.api.main:app --host 0.0.0.0 --port $PORT`
+
+---
+
+## Part 3 — Render (app, ~10 min)
+
+1. Push the latest `dev` branch to GitHub:
+   ```bash
+   git push origin dev
+   ```
+   (Render builds from GitHub — the repo must contain the prep files above.)
+
+2. Go to **https://dashboard.render.com** → **Sign Up** with the same
+   GitHub account → **New +** → **Blueprint**.
+3. Select the repository **ieeeessthssb-design/MemberInsight-2-** (branch
+   `dev`). Render reads `render.yaml` and pre-fills everything.
+4. Fill the three `sync: false` values it asks for:
+   - `DATABASE_URL` → your **converted Neon string** from Part 1
+   - `OFFICER_EMAIL` → your super-admin login (e.g. `admin@ieee-essths.org`)
+   - `OFFICER_PASSWORD` → a strong password (this becomes the super admin)
+5. Click **Apply** → first build takes ~5–8 min (npm install + frontend
+   build + pip install).
+6. When it goes live, check `https://<your-app>.onrender.com/api/v1/health`
+   → `{"status": "ok"}`.
+7. Open `https://<your-app>.onrender.com` → the app loads at the same URL
+   (same origin — no CORS anywhere).
+
+### If you prefer manual setup (no blueprint)
+
+**New + → Web Service** → same repo/branch, then:
+
+| Field | Value |
+|---|---|
+| Runtime | **Docker** (auto-detected) |
+| Instance type | Free |
+| Env vars | `DATABASE_URL`, `SECRET_KEY`, `OFFICER_EMAIL`, `OFFICER_PASSWORD`, `CORS_ORIGINS` = `["*"]` |
+
+**Secret file** option (instead of env vars): Render can inject a file —
+but for this app, plain env vars are simpler.
+
+---
+
+## Part 4 — Seed the demo data (optional, once)
+
+For the soutenance demo you probably want the 100-member dataset:
+
+```bash
+# From the repo root, against the Neon DB (direct host recommended):
+DATABASE_URL="postgresql+asyncpg://USER:PASS@ep-xxx...neon.tech/memberinsight?sslmode=require" \
+  ./.venv/Scripts/python.exe -m src.api.seed
+```
+
+Or reseed fresh: add `--reset`.
+
+Notes:
+- The seeder is **idempotent** — it skips if members already exist.
+- If you get "too many connections", use the **direct** (non-pooler) host.
+- Skip this step for a clean production DB — you can then register your
+  officers through the app's public registration flow instead.
+
+---
+
+## Part 5 — Free-tier caveats
+
+- **Cold starts**: after ~15 min idle, Render free spins the service down;
+  the first request wakes it in ~30–60 s. (For the soutenance: open the
+  site a few minutes before presenting.)
+- **Render free hours**: 750 instance-hours/month — one service = fine.
+- **Neon free storage**: 0.5 GB. Your dataset is ~10–20 MB — fine. Base64
+  photos and event banners live in TEXT columns and count toward this.
+- **Bandwidth**: 5 GB/month on Render free — fine for a demo audience.
+- **Secrets**: `SECRET_KEY` is auto-generated by the blueprint. If you
+  ever rotate it, all officer JWTs are invalidated (they just log in
+  again).
+
+---
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| Build fails at `npm run build` | Push the latest `src/frontend` (the dist build runs *inside* the image — no local build needed) |
+| App live but `/api/v1/health` 502 | Service crashed on boot — check **Logs** tab; most common: bad `DATABASE_URL` (must be `postgresql+asyncpg://...` with `?sslmode=require`) |
+| "Too many connections" | Use the Neon **pooled** host (or direct host for the seeder) |
+| First load takes ~1 min | Normal free-tier cold start |
+| Tables missing at runtime | `init_db` runs on boot; check Logs for its output — it prints per-step OK lines |
+| Password login fails | `init_db` only creates the super admin if the email is absent. Use `OFFICER_EMAIL`/`OFFICER_PASSWORD` exactly as set; reseed (`--reset`) if you lost it |
+
+---
+
+## Updating the app
+
+Every `git push` to `dev` auto-deploys (blueprint `autoDeploy: true`).
+No manual steps — `init_db` migrates the schema on boot.

@@ -1,0 +1,21 @@
+# Master requirements — used by the production image (Dockerfile copies
+# src/api/requirements.txt; this file documents the full local set).
+
+# ── API ──
+fastapi>=0.115.0
+email-validator>=2.0.0
+uvicorn[standard]>=0.30.0
+sqlalchemy[asyncio]>=2.0.0
+asyncpg>=0.30.0
+pydantic-settings>=2.0.0
+alembic>=1.13.0
+
+# ── Seed / datascience ──
+pandas
+faker
+
+# ── Tests ──
+bandit
+httpx
+pytest
+pytest-cov

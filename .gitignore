@@ -1,0 +1,34 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Coverage
+.coverage
+.coverage.*
+coverage.json
+htmlcov/
+
+# Environment / secrets
+.env
+
+# Logs
+*.log
+
+# LaTeX build artifacts
+*.aux
+*.lot
+*.lof
+*.toc
+*.out
+*.synctex.gz
+
+# AI agent tooling (local, not part of the project)
+.ai_instructions/
+.agents/
+.claude/
+AI.md
+knowledge.md
+ai_activity.log
+skills-lock.json

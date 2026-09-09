@@ -1,0 +1,109 @@
+\chapter{Introduction générale}
+\label{chap:intro}
+
+\section{Contexte et motivation}
+\label{sec:contexte}
+
+Les branches étudiantes de l'\textsc{IEEE} vivent au rythme d'un flux continu
+d'activités : événements techniques et humains, sessions de formation,
+certifications, candidatures aux Travel Grants, renouvellement annuel des
+bureaux. Cette richesse a toutefois un revers : les informations sur les
+membres restent dispersées entre feuilles de calcul, formulaires
+d'inscription et courriels, sans vision consolidée. Les officers chargés de
+l'animation de la branche pilotent donc à l'aveugle : ils ignorent qui sont
+les membres les plus engagés, lesquels décrochent silencieusement, ou
+lesquels mériteraient d'être proposés pour un rôle au comité.
+
+Parallèlement, les sciences de données offrent aujourd'hui des outils
+accessibles et éprouvés --- \emph{Pandas} pour la manipulation de données,
+\emph{scikit-learn} pour l'apprentissage automatique, \emph{Jupyter} pour
+l'analyse documentée --- qui permettent de transformer ces données
+administratives brutes en indicateurs décisionnels. Le présent projet de fin
+d'études, \project{}, se situe précisément à cette intersection : appliquer
+une démarche de data science rigoureuse à la gestion d'une communauté
+étudiante, et rendre les résultats lisibles et actionnables grâce à un
+tableau de bord web sécurisé.
+
+\section{Problématique}
+\label{sec:problematique}
+
+La problématique centrale du projet peut se formuler ainsi :
+\begin{quote}
+\emph{Comment mesurer, de façon objective, reproductible et explicable,
+l'engagement des membres d'une branche étudiante IEEE, et comment mettre
+cette mesure au service de décisions concrètes --- fidélisation,
+reconnaissance, recommandations personnalisées --- à travers une plateforme
+web réservée aux officers ?}
+\end{quote}
+
+Cette question se décline en quatre sous-problèmes :
+\begin{enumerate}
+  \item \textbf{Données} : collecter, nettoyer et modéliser les données
+        membres (adhésions, participations, certifications, compétences) de
+        manière reproductible ;
+  \item \textbf{Mesure} : définir et implémenter un score d'engagement
+        0--10 conforme au barème du cahier des charges, puis approfondir
+        l'analyse par des vecteurs explicables, une segmentation et une
+        estimation du risque d'attrition ;
+  \item \textbf{Restitution} : exposer ces analyses via une API sécurisée et
+        un dashboard React interactif (graphiques, recherche multi-critères,
+        fiches membres, export CSV) ;
+  \item \textbf{Qualité} : garantir la robustesse de l'ensemble par une
+        suite de tests automatisés et une documentation complète.
+\end{enumerate}
+
+\section{Objectifs du projet}
+\label{sec:objectifs}
+
+Le cahier des charges fixe un périmètre MVP obligatoire et des extensions
+bonus. Les objectifs retenus sont les suivants :
+
+\begin{itemize}
+  \item \textbf{Dashboard principal} : indicateurs clés (membres totaux,
+        actifs), répartition par année et par spécialité, évolution
+        temporelle, top compétences ;
+  \item \textbf{Score d'engagement} : score 0--10 calculé automatiquement
+        selon le barème (participation $+1$, rôle comité $+2$, certification
+        $+1{,}5$, Travel Grant $+1$, ancienneté $+0{,}5$/semestre,
+        inactivité $-1$), mis en cache en base et recalculable à la demande ;
+  \item \textbf{Fiche membre} : profil complet (événements, certifications,
+        compétences, historique de score) avec recommandations générées par
+        règles métier ;
+  \item \textbf{Recherche et filtrage} : filtres combinables (année,
+        spécialité, compétence, score minimal, statut) et export CSV du
+        résultat ;
+  \item \textbf{Sécurité} : authentification JWT à rôles (officer, admin,
+        super-admin), flux d'inscription supervisé et piste d'audit ;
+  \item \textbf{Approfondissement data science} (extension valorisée) :
+        analyse vectorielle de l'engagement, clustering k-means, modèle
+        d'attrition, validation statistique des choix de modélisation.
+\end{itemize}
+
+\section{Démarche et méthodologie}
+\label{sec:methodo}
+
+Le projet a été mené selon une approche inspirée de \emph{Scrum} : le
+périmètre a été découpé en phases livrables (A à G), chacune validée par des
+tests avant de passer à la suivante. Les décisions d'architecture ont été
+consignées dans des \emph{Architecture Decision Records} (ADR-0001 à
+ADR-0005), garantissant la traçabilité des arbitrages. Un glossaire partagé
+et un cahier des charges transcrit constituent la référence unique des
+exigences. Le travail s'est déroulé sur huit semaines, rythmé par les
+jalons des phases livrables A à G décrites dans le plan de projet.
+
+\section{Structure du rapport}
+\label{sec:structure}
+
+Ce rapport est organisé en quatre chapitres :
+\begin{itemize}
+  \item \textbf{Chapitre 2 --- Étude technique} : analyse de l'existant,
+        étude comparative des technologies retenues, cadrage fonctionnel ;
+  \item \textbf{Chapitre 3 --- Conception} : architecture générale, modèle
+        de données, conception du moteur de scoring (barème et couche
+        analytique v2), conception des interfaces ;
+  \item \textbf{Chapitre 4 --- Réalisation} : mise en \oe{}uvre du pipeline
+        data science, de l'API, du frontend et de la sécurité, avec les
+        résultats mesurés et la validation statistique ;
+  \item une \textbf{Conclusion générale} qui dresse le bilan, les limites
+        et les perspectives.
+\end{itemize}

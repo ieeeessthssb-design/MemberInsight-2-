@@ -1,0 +1,62 @@
+"""Production database bootstrap.
+
+Creates the full schema from the current ORM models (the same truth the
+test-suite uses) and guarantees the initial super-admin officer exists.
+
+Idempotent: safe to run on every deploy. Existing tables/data are left
+untouched; missing tables are created; the super-admin is created only
+if its email is absent.
+
+Usage (from the repo root):
+    python -m src.api.init_db
+"""
+
+import asyncio
+
+from sqlalchemy import select, text
+
+from src.api.config import get_settings
+from src.api.database import Base, async_session_factory, engine
+import src.api.models  # noqa: F401 — populates Base.metadata
+from src.api.models import Officer
+from src.api.security import hash_password
+
+
+async def init_db() -> None:
+    # 1. Schema — create missing tables from the ORM models.
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    # 2. Keep identity sequences aligned if data was inserted with
+    #    explicit integer PKs (e.g. by the CSV seeder).
+    async with async_session_factory() as session:
+        for table in ("events", "skills", "certifications", "travel_grant_applications"):
+            await session.execute(text(
+                f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
+                f"COALESCE((SELECT MAX(id) FROM {table}), 1))"
+            ))
+        await session.commit()
+
+    # 3. Guarantee the initial super-admin officer exists.
+    settings = get_settings()
+    async with async_session_factory() as session:
+        existing = (
+            await session.execute(
+                select(Officer).where(Officer.email == settings.OFFICER_EMAIL)
+            )
+        ).scalar_one_or_none()
+        if existing is None:
+            session.add(Officer(
+                email=settings.OFFICER_EMAIL,
+                password_hash=hash_password(settings.OFFICER_PASSWORD),
+                nom="Admin",
+                role="super_admin",
+            ))
+            await session.commit()
+            print(f"[init_db] super admin created: {settings.OFFICER_EMAIL}")
+        else:
+            print(f"[init_db] super admin already exists: {settings.OFFICER_EMAIL}")
+
+
+if __name__ == "__main__":
+    asyncio.run(init_db())

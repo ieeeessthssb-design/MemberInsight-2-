@@ -1,0 +1,71 @@
+### cell 1
+Reference date: 2026-09-07 00:00:00
+
+### cell 3
+v_activity  v_contribution  v_learning  ...  v_tenure  score_v2  score_bareme
+count      100.00          100.00      100.00  ...    100.00    100.00        100.00
+mean         2.63            2.96        3.87  ...      4.62      1.84          4.92
+std          2.19            2.86        2.23  ...      2.76      1.85          2.31
+min          0.00            0.00        0.40  ...      0.00      0.00          0.50
+25%          0.00            0.00        2.40  ...      2.50      0.00          3.38
+50%          2.66            2.00        3.20  ...      5.00      1.30          4.75
+75%          4.43            5.00        5.40  ...      7.50      3.24          6.50
+max          8.33           10.00        7.40  ...      8.75      6.35         10.00
+
+[8 rows x 7 columns]
+
+### cell 5
+Barème members at the ceiling (>=10): 3%
+v2 members near the ceiling (>=9.9): 0%
+Barème distinct values: 19 | v2 distinct values: 72
+
+### cell 7
+Pearson r  : 0.571
+Spearman ρ : 0.553
+
+### cell 9
+vector  factor  spearman
+    v_activity     0.8    0.9993
+    v_activity     1.2    0.9996
+v_contribution     0.8    0.9992
+v_contribution     1.2    0.9994
+    v_learning     0.8    0.9987
+    v_learning     1.2    0.9989
+ v_consistency     0.8    0.9997
+ v_consistency     1.2    0.9998
+      v_tenure     0.8    0.9998
+      v_tenure     1.2    0.9995
+
+Worst-case rank stability: 0.9987
+
+### cell 11
+High scorers (>=6): mean 0.26 future events, 26% stayed active
+Low scorers  (<6) : mean 0.22 future events, 22% stayed active
+Rank correlation score→future events: 0.087
+
+### cell 13
+segment
+Rising newcomers    33
+Leaders             26
+Regulars            22
+Dormant veterans    19
+Name: count, dtype: int64
+
+### cell 15
+AUC (train): 0.694
+Dormant positives: 7
+Learned weights:
+  v_activity      +0.507
+  v_contribution  -0.307
+  v_learning      -0.238
+  v_consistency   -0.350
+  v_tenure        -0.470
+Intercept: -2.6489
+
+Top-5 at risk:
+                           member_id  v_activity  v_consistency  risk_pct          segment
+8817fe2e-de10-4fa6-87b4-02b6e9857501        5.37           0.58      22.0 Rising newcomers
+efb258ce-8710-430a-b57e-d9db0f87414f        5.92           2.67      19.7          Leaders
+926dd43a-eccd-42b4-abd4-8b97a8dca6f8        2.71           0.58      19.5 Rising newcomers
+c4a2bacc-2325-42e4-8066-1d41f67e866e        2.71           1.02      18.2         Regulars
+ffd10d14-5eed-4624-b716-198d7e71c440        5.03           1.17      17.6 Rising newcomers

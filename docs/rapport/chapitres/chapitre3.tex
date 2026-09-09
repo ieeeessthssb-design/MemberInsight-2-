@@ -1,0 +1,369 @@
+\chapter{Conception}
+\label{chap:conception}
+
+\section{Architecture générale}
+\label{sec:archi}
+
+\project{} suit une architecture \textbf{trois tiers} classique, complétée
+d'un pipeline de calcul déconnecté :
+
+\begin{enumerate}
+  \item \textbf{Couche présentation} : application React (SPA) communiquant
+        avec l'API en JSON via HTTPS ;
+  \item \textbf{Couche service} : API FastAPI organisée en
+        \texttt{routes / schemas / crud / models} (séparation des
+        responsabilités : routage, validation, accès aux données,
+        persistance) ;
+  \item \textbf{Couche données} : PostgreSQL, schéma géré par Alembic ;
+  \item \textbf{Pipeline data science} : processus Python autonome
+        (exécutable en CLI) qui lit les données, calcule les scores et
+        écrit le résultat dans la base --- l'API ne fait que \emph{lire} le
+        cache (ADR-0002).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=1.35cm, every node/.style={font=\small}, block/.style={draw, rounded corners, minimum width=4.6cm, minimum height=1.05cm, align=center}]
+    \node[block, fill=ieeeblue!10] (fe) {Dashboard React\\ (Vite, graphiques SVG)};
+    \node[block, fill=ieeeblue!20, below=of fe] (api) {API FastAPI\\ routes / schemas / CRUD};
+    \node[block, fill=ieeeblue!30, below=of api] (db) {PostgreSQL\\ (cache scores + données)};
+    \node[block, fill=gray!12, below=of db] (pipe) {Pipeline Python\\ Pandas + scoring + ML};
+    \draw[-{Stealth}, thick] (fe) -- node[right]{JSON/HTTPS} (api);
+    \draw[-{Stealth}, thick] (api) -- node[right]{SQL asynchrone} (db);
+    \draw[-{Stealth}, thick] (pipe) -- node[right]{écrit le cache} (db);
+  \end{tikzpicture}
+  \caption{Architecture trois tiers de \project{} avec pipeline déconnecté.}
+  \label{fig:archi}
+\end{figure}
+
+Le choix d'un \textbf{cache de calcul} (plutôt que d'un calcul à la volée
+dans l'API) découle de trois exigences : reproductibilité (chaque run est
+daté et rejouable), performance (le dashboard lit des lignes pré-calculées)
+et traçabilité (l'historique des scores est conservé).
+
+\section{Modélisation des données}
+\label{sec:mcd}
+
+\subsection{Modèle conceptuel}
+\label{sec:mcd-impl}
+
+Le modèle de données s'articule autour de l'entité centrale
+\texttt{Member}, reliée aux entités d'activité. Les cardinalités
+principales sont :
+
+\begin{itemize}
+  \item un \textbf{membre} participe à \emph{zéro ou plusieurs}
+        \textbf{événements}, chaque participation portant un \emph{rôle}
+        (Participant, Volunteer, Speaker, Organizer) et une date ;
+  \item un \textbf{membre} possède \emph{zéro ou plusieurs}
+        \textbf{certifications} (validées ou en cours) et
+        \emph{zéro ou plusieurs} \textbf{compétences} via la table
+        d'association \texttt{member\_skills} (relation plusieurs-à-plusieurs) ;
+  \item un \textbf{membre} peut soumettre \emph{zéro ou plusieurs}
+        \textbf{candidatures Travel Grant} ;
+  \item un \textbf{membre} possède \emph{une ou plusieurs} lignes de
+        \textbf{score d'engagement} (historique daté) et \emph{une ou
+        plusieurs} lignes de \textbf{vecteurs d'engagement} (couche v2) ;
+  \item un \textbf{officer} (compte d'accès) est rattaché à un membre ou
+        candidat, avec un rôle (\texttt{officer}, \texttt{admin},
+        \texttt{super-admin}) ;
+  \item une \textbf{entrée d'audit} enregistre chaque action sensible
+        (connexion, échec, décision d'inscription, suppression).
+\end{itemize}
+
+\subsection{Schéma relationnel}
+\label{sec:schema-rel}
+
+Les tables principales (clé primaire soulignée) sont données en police
+réduite pour tenir dans la page :
+
+{\footnotesize
+\begin{itemize}
+  \item \path{members(id UUID, nom, prenom, email, annee,
+        specialite, date_adhesion, is_active, photo)} ;
+  \item \texttt{events(\underline{id}, titre, date\_evenement, type,
+        description, banner)} ;
+  \item \texttt{event\_participation(\underline{id}, member\_id$\to$members,
+        event\_id$\to$events, role, date)} ;
+  \item \texttt{skills(\underline{id}, nom)} ;
+        \texttt{member\_skills(\underline{member\_id, skill\_id}, niveau)} ;
+  \item \texttt{certifications(\underline{id}, member\_id$\to$members, nom,
+        date\_obtention, validee)} ;
+  \item \texttt{travel\_grant\_applications(\underline{id}, member\_id,
+        statut, date)} ;
+  \item \path{engagement_scores(id, member_id, score,}
+        \path{details, date_calcul)} ;
+  \item \path{engagement_vectors(id, member_id, v_activity,}
+        \path{v_contribution, v_learning, v_consistency,}
+        \path{v_tenure, composite, segment,} \path{risk_pct, date_calcul)} ;
+  \item \texttt{officers(\underline{id}, email UNIQUE, password\_hash, nom,
+        role, statut)} ;
+  \item \texttt{audit\_log(\underline{id}, officer\_id, action, details
+        JSONB, date)}.
+\end{itemize}
+}
+
+Deux choix de conception méritent d'être soulignés :
+
+\begin{keybox}{Colonnes de type texte pour les images}
+Les photos de profil et bannières d'événements sont stockées en URI de
+données (\texttt{data:image/...;base64,...}) dans des colonnes
+\texttt{TEXT} non bornées. Une première implémentation en
+\texttt{VARCHAR(500)} provoquait une erreur d'intégrité à l'insertion
+d'une image réelle --- une contrainte de longueur détectée par les tests
+de régression et corrigée par migration.
+\end{keybox}
+
+\begin{keybox}{Historique des scores}
+Le score est stocké en lignes datées plutôt que mise à jour en place :
+chaque recalcul ajoute une ligne, ce qui permet de tracer l'évolution
+d'un membre et de rejouer un calcul passé. L'API expose le dernier calcul
+par membre (vue déterministe).
+\end{keybox}
+
+\section{Conception du moteur de scoring}
+\label{sec:conception-scoring}
+
+Le score d'engagement est le cœur analytique du projet. Sa conception a
+suivi une démarche en deux temps : implémentation fidèle du barème
+officiel, puis approfondissement analytique validé statistiquement.
+
+\subsection{Niveau 1 --- le barème officiel (v1)}
+\label{sec:bareme}
+
+Le cahier des charges (\S 4) fixe le barème suivant :
+
+\begin{table}[H]
+  \centering
+  \caption{Barème officiel du score d'engagement (cahier des charges \S 4).}
+  \label{tab:bareme}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \rowcolor{ieeeblue!12}
+    \textbf{Critère} & \textbf{Points} & \textbf{Description} \\
+    \midrule
+    Participation à un événement & $+1$ & Par événement IEEE assisté \\
+    Rôle dans un comité & $+2$ & Membre du comité d'organisation \\
+    Certification IEEE obtenue & $+1{,}5$ & Par certification validée \\
+    Candidature Travel Grant & $+1$ & Quelle que soit l'issue \\
+    Ancienneté & $+0{,}5$/semestre & Depuis la date d'adhésion \\
+    Inactivité $> 3$ mois & $-1$ & Aucune participation récente \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Formellement, pour un membre $m$ à la date de calcul $t$ :
+\begin{multline}
+  \mathrm{score}(m,t) = \operatorname{clamp}\Big(
+    1{,}0\,E_m + 2{,}0\,O_m + 1{,}5\,C_m + 1{,}0\,G_m \\
+    + 0{,}5\,S_m - 1{,}0\,\mathbb{1}\big[A_m(t) > 90\big],\ 0,\ 10\Big)
+  \label{eq:bareme}
+\end{multline}
+où $E_m$ est le nombre d'événements suivis, $O_m$ les rôles comité,
+$C_m$ les certifications validées, $G_m$ les candidatures Travel Grant,
+$S_m$ les semestres d'ancienneté et $A_m(t)$ le nombre de jours depuis la
+dernière activité. Le résultat est arrondi à deux décimales et accompagné
+d'un objet \texttt{details} (décomposition des points) stocké en
+\texttt{JSONB}.
+
+L'implémentation (\texttt{scoring.py}) est un ensemble de \textbf{fonctions
+pures} testables : lecture des CSV, calcul par membre, bornage, écriture du
+cache. Un point d'entrée CLI (\texttt{python -m src.datascience\_partie.scoring})
+permet de rejouer le pipeline hors API.
+
+\subsection{Analyse critique du barème}
+\label{sec:critique-bareme}
+
+La mise en \oe{}uvre du barème a révélé des limites structurelles, qui ont
+motivé la couche v2 :
+
+\begin{enumerate}
+  \item \textbf{Absence de décroissance temporelle} : un événement d'il y a
+        trois ans pèse exactement le poids d'un événement du mois dernier ;
+        un membre longtemps actif mais aujourd'hui dormant conserve un score
+        élevé, combattu seulement par la pénalité binaire $-1$ ;
+  \item \textbf{Comptage brut, sans intensité} : dix événements sur quatre
+        ans équivalent à dix événements en six mois ; or la régularité est
+        au c\oe{}ur de la notion d'engagement ;
+  \item \textbf{Compression au plafond} : le bornage à 10 écrase les meilleurs
+        membres (mesuré : 3\,\% de la population à exactement 10,0, soit
+        seulement 19 valeurs distinctes sur 100 membres) ;
+  \item \textbf{Poids excessif de l'ancienneté} : $0{,}5$ par semestre
+        signifie qu'exister quatre ans vaut 4 points avant toute activité ---
+        les nouveaux membres hyperactifs sont pénalisés, les anciens passifs
+        gonflés ;
+  \item \textbf{Inactivité binaire} : absent trois mois = absent trois ans
+        ($-1$), ce qui perd tout le gradient de risque ;
+  \item \textbf{Données inexploitées} : la table des compétences et la
+        variété des rôles (Speaker, Volunteer) ne contribuent pas au score ;
+  \item \textbf{Absence de validation} : rien ne vérifie que le score
+        prédit quoi que ce soit.
+\end{enumerate}
+
+\subsection{Niveau 2 --- couche analytique vectorielle (v2)}
+\label{sec:scoring-v2}
+
+Plutôt que de remplacer le barème (qui reste le score officiel affiché,
+conformément au cahier des charges), une couche analytique complémentaire
+(\texttt{scoring\_v2.py}) décompose l'engagement en \textbf{cinq vecteurs
+explicables}, chacun normalisé sur $[0,10]$ :
+
+\begin{table}[H]
+  \centering
+  \caption{Les cinq vecteurs de la couche analytique v2.}
+  \label{tab:vecteurs}
+  \begin{tabular}{@{}llp{3.2cm}p{6.4cm}@{}}
+    \toprule
+    \rowcolor{ieeeblue!12}
+    \textbf{Vecteur} & \textbf{Poids} & \textbf{Mesure} & \textbf{Forme mathématique} \\
+    \midrule
+    $v_1$ activité & 0{,}35 & Engagement actuel &
+      $\sum_k e^{-\Delta_k/365}$, saturé à 3 événements décroissés \\
+    $v_2$ contribution & 0{,}25 & Qualité organisationnelle &
+      Rôles pondérés (Organizer 1{,}0 · Speaker 0{,}7 · Volunteer 0{,}4 ·
+      Participant 0{,}15), fenêtre 365 jours, saturation 2 points \\
+    $v_3$ apprentissage & 0{,}20 & Croissance des compétences &
+      60\,\% certifications (saturation 3) + 40\,\% diversité des
+      compétences \\
+    $v_4$ régularité & 0{,}15 & Constance et momentum &
+      70\,\% ratio de mois actifs (12 mois) + 30\,\% tendance
+      (90 derniers jours vs 90 précédents) \\
+    $v_5$ ancienneté & 0{,}05 & Fidélité, plafonnée &
+      $10 \times \min(S_m/8,\,1)$ --- ne peut jamais dominer \\
+    \midrule
+    Pénalité & --- & Inactivité continue &
+      $-2 \times \min(A_m(t)/180,\,1)$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Le score composite est :
+\begin{multline}
+  \mathrm{composite}(m) = \operatorname{clamp}\Big(
+    \sum_{i=1}^{5} w_i\, v_i(m) - P(m),\ 0,\ 10\Big), \\
+  \qquad \mathbf{w} = (0{,}35;\, 0{,}25;\, 0{,}20;\, 0{,}15;\, 0{,}05).
+  \label{eq:composite}
+\end{multline}
+
+Chaque vecteur répond à une critique précise du barème : la décroissance
+exponentielle (moitié-vie 365 jours) corrige l'absence de temporalité ; la
+pondération des rôles valorise la contribution qualitative ; la plafond de
+l'ancienneté ($w_5 = 0{,}05$) supprime l'inflation de présence ; la pénalité
+continue remplace la sanction binaire. Le caractère \textbf{explicable} est
+central : chaque membre porte ses cinq sous-scores, ce qui permet
+d'afficher un radar par profil et de répondre à la question « pourquoi un
+score de 6,2 ? ».
+
+\subsubsection{Segmentation par k-means}
+\label{sec:kmeans}
+
+Les vecteurs $(v_1,\dots,v_5)$ servent de features à une segmentation
+\textbf{k-means} ($k=4$, graine fixe pour la reproductibilité), implémentée
+en NumPy pur (initialisation k-means++, 25 itérations, convergence sur
+inertie). Les quatre segments attendus et observés sont :
+\emph{Leaders} (forte activité et contribution), \emph{Regulars}
+(régularité stable), \emph{Rising newcomers} (faible ancienneté, activité
+montante) et \emph{Dormant veterans} (forte ancienneté, activité récente
+quasi nulle) --- ces derniers constituant la cible prioritaire des
+campagnes de ré-engagement.
+
+\subsubsection{Modèle d'attrition}
+\label{sec:attrition}
+
+Un modèle de \textbf{régression logistique} (descente de gradient, NumPy
+pur, normalisation des features) estime la probabilité qu'un membre devienne
+dormant :
+\begin{equation}
+  P(\text{attrition}\mid \mathbf{v}) =
+    \sigma\big(\beta_0 + \boldsymbol{\beta}^{\!\top}\mathbf{v}\big),
+  \qquad
+  \sigma(z) = \frac{1}{1+e^{-z}},
+\end{equation}
+où la cible est définie opérationnellement comme l'absence de participation
+au cours des 90 derniers jours. Ce modèle remplace le seuil grossier
+« score $< 4$ » par une probabilité exploitable par les officers.
+
+\section{Conception de l'API}
+\label{sec:conception-api}
+
+L'API REST suit les conventions \texttt{/api/v1/...} avec des réponses
+typées par Pydantic. Les endpoints principaux :
+
+\begin{table}[H]
+  \centering
+  \newcommand{\eroute}[1]{\path{#1}}
+  \small
+  \caption{Principaux endpoints de l'API \project{} (extraits).}
+  \label{tab:endpoints}
+  \begin{tabular}{@{}p{6.3cm}p{2.4cm}p{6.4cm}@{}}
+    \toprule
+    \rowcolor{ieeeblue!12}
+    \textbf{Méthode \& route} & \textbf{Accès} & \textbf{Rôle fonctionnel} \\
+    \midrule
+    \eroute{POST /auth/login} & public & Obtention du JWT \\
+    \eroute{POST /auth/register} & public & Candidature d'accès officer \\
+    \eroute{GET /auth/register/status} & public & Suivi de la candidature \\
+    \eroute{GET /members} & officer & Liste + filtres combinables \\
+    \eroute{POST /members} & officer & Création d'un membre \\
+    \eroute{GET /members/\{id\}/profile} & officer & Agrégat de fiche membre \\
+    \eroute{GET /members/\{id\}/recommendations} & officer & Recommandations \\
+    \eroute{GET /members/export} & officer & Export CSV filtré \\
+    \eroute{GET /events/\{id\}} & officer & Détail événement + participants \\
+    \eroute{POST /events/\{id\}/participations} & officer & Pointage présence \\
+    \eroute{GET /engagement-scores/\{id\}} & officer & Score barème + détails \\
+    \eroute{POST /engagement-scores/recalc.} & officer & Recalcul du cache \\
+    \eroute{GET /engagement-vectors/\{id\}} & officer & Vecteurs v2 d'un membre \\
+    \eroute{GET /engagement-vectors/segments} & officer & Comptage par segment \\
+    \eroute{GET /stats/dashboard} & officer & KPIs et agrégats du dashboard \\
+    \eroute{GET /admin/registrations} & super-admin & Candidatures d'accès \\
+    \eroute{POST /admin/registrations/\{id\}/decision} & super-admin & Statuer sur une candidature \\
+    \eroute{GET /admin/audit} & super-admin & Piste d'audit filtrable \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+La garde RBAC est implémentée comme une dépendance FastAPI
+(\texttt{get\_current\_user}, \texttt{require\_officer},
+\texttt{require\_super\_admin}) appliquée au niveau du routeur : toute
+route sensible déclare son exigence de rôle, et le test d'intégration
+vérifie la matrice complète (401 sans token, 403 pour rôle insuffisant).
+
+\section{Conception des interfaces}
+\label{sec:conception-ui}
+
+L'interface officer s'organise en pages dédiées (navigation par URL, pas de
+superposition modale pour les parcours riches) :
+
+\begin{itemize}
+  \item \textbf{Connexion} : formulaire avec gestion des erreurs ; un
+        candidat rejeté ou en attente reçoit un message d'état explicite ;
+  \item \textbf{Dashboard} : KPIs, courbe d'évolution, camemberts
+        (année/spécialité), top compétences, segments d'engagement ;
+  \item \textbf{Membres} : tableau avec recherche plein texte, filtres
+        combinables (année, spécialité, statut, score) et export CSV ;
+  \item \textbf{Fiche membre} (\texttt{/member/\{id\}}) : informations
+        modifiables, compétences, certifications, photo, radar des cinq
+        vecteurs, badge de segment, risque d'attrition, recommandations,
+        bouton de recalcul du score ;
+  \item \textbf{Événements} : liste triée du plus récent au plus ancien,
+        création avec description et bannière, fiche événement avec onglet
+        de pointage des présences ;
+  \item \textbf{Administration} (super-admin) : candidatures d'inscription
+        à valider, gestion du référentiel (spécialités, compétences), piste
+        d'audit filtrable.
+\end{itemize}
+
+Les opérations destructrices (suppression d'un membre, d'un événement)
+passent par une boîte de dialogue de confirmation dédiée plutôt que par les
+popups natifs du navigateur, afin de rendre l'intention explicite et
+l'interface testable.
+
+\section{Conclusion du chapitre}
+\label{sec:concl-conception}
+
+La conception de \project{} repose sur une séparation nette des
+responsabilités : un pipeline de calcul reproductible, un cache PostgreSQL
+versionné par date, une API typée à accès par rôles, et une interface pensée
+pour l'action officer. Le chapitre suivant présente la réalisation effective
+et les résultats mesurés, notamment la validation statistique de la couche
+analytique.
