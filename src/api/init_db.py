@@ -14,13 +14,14 @@ Usage (from the repo root):
 import asyncio
 import re
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 
 from src.api.config import get_settings
 from src.api.database import Base, async_session_factory, engine
 import src.api.models  # noqa: F401 — populates Base.metadata
-from src.api.models import Officer
+from src.api.models import Event, Officer
 from src.api.security import hash_password
+from src.api.services.images import shrink_data_uri
 
 # Placeholders used in docs/DEPLOYMENT.md examples and render.yaml comments.
 _PLACEHOLDER_PATTERNS = (
@@ -72,6 +73,21 @@ async def init_db() -> None:
                 f"COALESCE((SELECT MAX(id) FROM {table}), 1))"
             ))
         await session.commit()
+
+    # 2b. One-time cleanup: shrink banners stored before server-side
+    #     downscaling existed (a single 1.9 MB data URI made every /events
+    #     response huge). Idempotent — shrunk rows no longer exceed the
+    #     threshold and are skipped on subsequent runs.
+    async with async_session_factory() as session:
+        result = await session.execute(
+            select(Event).where(func.length(Event.banner) > 150_000)
+        )
+        big = list(result.scalars().all())
+        if big:
+            for ev in big:
+                ev.banner = shrink_data_uri(ev.banner)
+            await session.commit()
+            print(f"[init_db] shrunk {len(big)} oversized banner(s)")
 
     # 3. Guarantee the initial super-admin officer exists.
     settings = get_settings()
