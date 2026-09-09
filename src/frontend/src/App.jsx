@@ -4,24 +4,33 @@ import {
   LayoutDashboard, 
   Users, 
   TrendingUp, 
-  Lightbulb, 
-  FileText, 
-  Settings, 
-  HelpCircle, 
-  Bell, 
-  Search, 
   ArrowUpRight,
   Activity,
   AlertTriangle,
-  Clock,
   Award,
   LogOut,
-  X,
-  Sparkles,
-  CalendarDays
+  CalendarDays,
+  Plus,
+  Trash2,
+  UserPlus,
+  ScrollText,
+  Database
 } from 'lucide-react';
+import {
+  AddMemberPage,
+  AddEventPage,
+  EventDetailPage,
+  MemberDetailPage,
+} from './Pages.jsx';
+import {
+  RegistrationsPage,
+  AuditPage,
+  PredefinedDataPage,
+  ApplyPage,
+} from './AdminPages.jsx';
+import { ConfirmDialogHost } from './ConfirmDialog.jsx';
 
-const YEAR_MAP = { '1A': '1st', '2A': '2nd', '3A': '3rd', '4A': '4th', '5A': 'Graduate' };
+const YEAR_MAP = { '1A': '1st', '2A': '2nd', '3A': '3rd', '5A': 'Graduate' };
 
 const mapAnnee = (annee) => YEAR_MAP[annee] || annee;
 
@@ -29,11 +38,10 @@ const mapAnnee = (annee) => YEAR_MAP[annee] || annee;
 const YEAR_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'];
 
 const MOCK_YEAR_DIST = [
-  { label: '1A', count: 24 },
-  { label: '2A', count: 31 },
+  { label: '1A', count: 28 },
+  { label: '2A', count: 34 },
   { label: '3A', count: 22 },
-  { label: '4A', count: 18 },
-  { label: '5A', count: 13 },
+  { label: '5A', count: 16 },
 ];
 
 const MOCK_SPECIALITES = [
@@ -67,19 +75,6 @@ CompositionDonut.propTypes = {
   size: PropTypes.number,
   stroke: PropTypes.number,
 };
-
-const REC_STYLES = {
-  certification: 'border-blue-100 bg-blue-50 text-blue-700',
-  events: 'border-emerald-100 bg-emerald-50 text-emerald-700',
-  reactivation: 'border-red-100 bg-red-50 text-red-700',
-};
-
-const fmtDate = (iso) =>
-  new Date(iso).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
 
 function ScoreSparkline({ history, width = 220, height = 48 }) {
   const scores = history.map((h) => h.score);
@@ -161,23 +156,77 @@ async function fetchAllPages(url, token, pageSize = 100) {
 }
 
 export default function App() {
-  const [currentView, setCurrentView] = useState('dashboard');
-  const [showNotifications, setShowNotifications] = useState(false);
-
+  const [currentView, setCurrentView] = useState(() => {
+    const s = (window.location.hash.replace(/^#\//, '').split('/')[0] || 'dashboard');
+    return ['dashboard', 'members', 'engagement', 'events', 'registrations', 'audit', 'predefined'].includes(s) ? s : 'dashboard';
+  });
   // States للفلترة في الـ Members (فلتر واحد برك من كل catégorie)
   const [selectedYear, setSelectedYear] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState(null);
   const [selectedCommittee, setSelectedCommittee] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Reverse map for sending year filters to the backend (1st -> 1A, etc.)
+  const REVERSE_YEAR_MAP = {
+    '1st': '1A', '2nd': '2A', '3rd': '3A', 'Graduate': '5A',
+  };
+
+  // Fetch members with optional backend filters (Year/Status/Search).
+  async function fetchMembers(token, filters = {}) {
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const params = new URLSearchParams();
+    params.set('skip', '0');
+    params.set('limit', '200');
+    if (filters.annee) params.set('annee', filters.annee);
+    if (filters.specialite) params.set('specialite', filters.specialite);
+    if (filters.status) params.set('status', filters.status);
+    if (filters.search && filters.search.trim()) params.set('search', filters.search.trim());
+    const url = `/api/v1/members/?${params.toString()}`;
+    const res = await fetch(url, { headers });
+    if (!res.ok) throw new Error(`API error ${res.status}`);
+    return res.json();
+  }
+
+  // Apply current filter UI state to the backend and re-fetch members.
+  // Called when a filter changes while the API is live.
+  async function applyFilters(token, overrides = {}) {
+    // `overrides` avoids the stale-closure trap: clicking a different year must
+    // fetch with the NEW value, not the one captured when this closure was made.
+    const year = 'year' in overrides ? overrides.year : selectedYear;
+    const status = 'status' in overrides ? overrides.status : selectedStatus;
+    const f = {};
+    if (year) f.annee = REVERSE_YEAR_MAP[year] || year;
+    if (status) f.status = status;
+    if (searchQuery.trim()) f.search = searchQuery.trim();
+    setBackendFilters(f);
+    try {
+      const rows = await fetchMembers(token, f);
+      // Re-attach latest scores from the cached score rows.
+      const latest = {};
+      scoreRows.forEach((s) => {
+        const prev = latest[s.member_id];
+        if (!prev || new Date(s.date_calcul) > new Date(prev.date_calcul)) {
+          latest[s.member_id] = s;
+        }
+      });
+      setMembers(rows.map((m) => ({
+        id: m.id,
+        slug: m.slug,
+        name: `${m.prenom} ${m.nom}`.trim(),
+        role: m.specialite,
+        year: mapAnnee(m.annee),
+        status: m.is_active ? 'Active' : 'Inactive',
+        score: latest[m.id] ? latest[m.id].score : null,
+      })));
+    } catch {
+      // If the filtered request fails, keep the existing members list.
+    }
+  }
 
   // State للـ Tooltip في الـ Monthly Activity Trend في صفحة الـ Engagement
   const [hoveredMonth, setHoveredMonth] = useState(null);
 
-  const [notifications, setNotifications] = useState([
-    { id: 1, text: 'Amine Trabelsi is at risk – 73 days inactive', time: '10m ago', unread: true },
-    { id: 2, text: 'Nour Khelifi joined the Outreach committee', time: '1h ago', unread: true },
-    { id: 3, text: 'Sara Mansouri earned Media Star badge', time: '3h ago', unread: false },
-    { id: 4, text: 'New monthly engagement report is ready', time: '1d ago', unread: false },
-  ]);
+  // (Notification UI removed — placeholder data, not a cahier-de-charge requirement.)
 
   const MOCK_MEMBERS = [
     { id: 1, name: 'Sara Mansouri', role: 'Software Engineering', year: '2nd', status: 'Active', committee: 'Media', score: 7.4, events: 12, lastActive: '20 Jul', badges: ['Media Star', 'Event Attendee'] },
@@ -188,6 +237,8 @@ export default function App() {
 
   // ── Live backend data (FastAPI) ──────────────────────────────
   const [members, setMembers] = useState(MOCK_MEMBERS);
+  const [scoreRows, setScoreRows] = useState([]);
+  const [backendFilters, setBackendFilters] = useState({});
   const [stats, setStats] = useState(null);
   const [isLive, setIsLive] = useState(false);
   const [apiStatus, setApiStatus] = useState('connecting'); // connecting | live | offline
@@ -198,14 +249,477 @@ export default function App() {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState(null);
+  const [loginScreen, setLoginScreen] = useState('login'); // login | apply | waiting
+  const [appliedEmail, setAppliedEmail] = useState(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
   // ── Member profile drawer (Phase D) ─────────────────────────
-  const [profileMember, setProfileMember] = useState(null); // list row
   const [profile, setProfile] = useState(null); // /profile payload
   const [recommendations, setRecommendations] = useState([]);
-  const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState(null);
+  const [memberVectors, setMemberVectors] = useState(null); // v2 analytics row (may be null)
+
+  // ── Dedicated pages routing (member/event detail + create pages) ──
+  const [page, setPage] = useState(null); // null | {name:'addMember'} | {name:'addEvent'} | {name:'eventDetail', eventId, slug} | {name:'memberDetail', memberId, slug}
+  const [hashRoute, setHashRoute] = useState(() => window.location.hash || '#/dashboard');
+  const [eventDetailInfo, setEventDetailInfo] = useState(null); // event object for the detail page (deep links can't rely on the cache)
+  const [eventsCache, setEventsCache] = useState([]); // events list for Events view
+  const [skillsCache, setSkillsCache] = useState([]); // all skills for the member-detail picker
+  const [eventParticipants, setEventParticipants] = useState([]); // detail-page attendees
+
+  // Super-admin pages state
+  const [regRequests, setRegRequests] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [auditFilters, setAuditFilters] = useState({ action: '', since: '', until: '' });
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [specialties, setSpecialties] = useState([]);
+  const [adminBusy, setAdminBusy] = useState(false);
+
+  // v2 analytics — segment distribution for the dashboard chart
+  const [segmentData, setSegmentData] = useState([]);
+
+  // Confirm/alert dialogs (replaces native window.confirm / window.alert)
+  const [dialogs, setDialogs] = useState([]);
+  const resolveDialog = (id, value) => setDialogs((prev) => {
+    const target = prev.find((d) => d.id === id);
+    target?._resolve?.(value);
+    return prev.filter((d) => d.id !== id);
+  });
+  const confirmDialog = (opts) => new Promise((resolve) => {
+    const id = Date.now() + Math.random();
+    setDialogs((prev) => [...prev, { ...opts, id, _resolve: resolve }]);
+  });
+  const confirmDelete = (title, message) => confirmDialog({ title, message, action: 'delete', confirmLabel: 'Delete' });
+  const notify = (title, message) => confirmDialog({ title, message, action: 'notice', confirmLabel: 'OK' });
+
+  // ── Hash router ─────────────────────────────────────────────────────────
+  // Every page is URL-addressable (#/members, #/members/<slug>, #/members/new,
+  // #/events, #/events/<slug>, #/events/new, #/dashboard, #/engagement), so the
+  // sidebar works from anywhere, refresh keeps your place and back/forward work.
+  useEffect(() => {
+    const onHashChange = () => setHashRoute(window.location.hash || '#/dashboard');
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const goTo = (path) => {
+    if (window.location.hash === path) setHashRoute(path); // re-click on same route
+    else window.location.hash = path; // fires hashchange -> resolver below
+  };
+  const goToView = (view) => goTo(`#/${view}`);
+  const goToMember = (member) => { if (member.slug) goTo(`#/members/${member.slug}`); };
+  const goToEvent = (ev) => { if (ev.slug) goTo(`#/events/${ev.slug}`); };
+
+  // Resolve the current hash into view/page state (runs on every hash change).
+  useEffect(() => {
+    const parts = hashRoute.replace(/^#\/?/, '').split('/').filter(Boolean);
+    const [section, second] = parts;
+    if (section === 'members') {
+      if (!second) { setCurrentView('members'); setPage(null); return; }
+      if (second === 'new') { setCurrentView('members'); setPage({ name: 'addMember' }); loadSpecialties(); loadSkillsCache(); return; }
+      resolveMemberSlug(second);
+      return;
+    }
+    if (section === 'events') {
+      if (!second) { setCurrentView('events'); setPage(null); return; }
+      if (second === 'new') { setCurrentView('events'); setPage({ name: 'addEvent' }); return; }
+      resolveEventSlug(second);
+      return;
+    }
+    if (section === 'engagement') { setCurrentView('engagement'); setPage(null); return; }
+    if (section === 'registrations') { setCurrentView('registrations'); setPage(null); loadRegistrations(); return; }
+    if (section === 'audit') { setCurrentView('audit'); setPage(null); loadAuditLogs(); return; }
+    if (section === 'predefined') { setCurrentView('predefined'); setPage(null); loadSpecialties(); loadSkillsCache(); return; }
+    setCurrentView('dashboard'); setPage(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hashRoute, token]);
+
+  // Post a JSON payload to the backend; throws on failure.
+  async function apiPost(url, body) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      let detail = `API error ${res.status}`;
+      try {
+        const j = await res.json();
+        if (j.detail) detail = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail);
+      } catch { /* not JSON */ }
+      throw new Error(detail);
+    }
+    return res.json();
+  }
+
+  // Refresh the members list and dashboard stats after a mutation.
+  async function refreshData() {
+    if (!isLive || !token) return;
+    try {
+      const [memberRows, freshScoreRows, statsData] = await Promise.all([
+        fetchMembers(token, backendFilters),
+        fetchAllPages('/api/v1/engagement-scores/', token),
+        fetch('/api/v1/stats/dashboard', { headers: authHeaders(token) }).then((r) => {
+          if (!r.ok) throw new Error(`API error ${r.status}`);
+          return r.json();
+        }),
+      ]);
+      // The backend auto-recomputes scores on activity mutations, so always
+      // re-pull the score cache here — otherwise a new member's updated score
+      // would never show until a full page reload.
+      const latest = {};
+      freshScoreRows.forEach((s) => {
+        const prev = latest[s.member_id];
+        if (!prev || new Date(s.date_calcul) > new Date(prev.date_calcul)) {
+          latest[s.member_id] = s;
+        }
+      });
+      setScoreRows(freshScoreRows);
+      setMembers(memberRows.map((m) => ({
+        id: m.id,
+        slug: m.slug,
+        name: `${m.prenom} ${m.nom}`.trim(),
+        role: m.specialite,
+        year: mapAnnee(m.annee),
+        status: m.is_active ? 'Active' : 'Inactive',
+        score: latest[m.id] ? latest[m.id].score : null,
+      })));
+      setStats(statsData);
+    } catch { /* keep old data on refresh failure */ }
+  }
+
+  // ── Super-admin handlers ────────────────────────────────────
+  async function loadRegistrations() {
+    try {
+      const res = await fetch('/api/v1/admin/registrations', { headers: authHeaders(token) });
+      setRegRequests(res.ok ? await res.json() : []);
+    } catch { setRegRequests([]); }
+  }
+
+  async function loadAuditLogs(filters = auditFilters) {
+    setAuditLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (filters.action.trim()) params.set('action', filters.action.trim());
+      if (filters.since) params.set('since', filters.since);
+      if (filters.until) params.set('until', filters.until);
+      params.set('limit', '200');
+      const res = await fetch(`/api/v1/admin/audit?${params}`, { headers: authHeaders(token) });
+      setAuditLogs(res.ok ? await res.json() : []);
+    } catch { setAuditLogs([]); }
+    finally { setAuditLoading(false); }
+  }
+
+  async function loadSpecialties() {
+    try {
+      // Read-only reference endpoint (any officer) — mutations stay on /admin/specialties.
+      const res = await fetch('/api/v1/reference/specialties', { headers: authHeaders(token) });
+      setSpecialties(res.ok ? await res.json() : []);
+    } catch { setSpecialties([]); }
+  }
+
+  async function handleRegistrationDecision(requestId, decision) {
+    setAdminBusy(true);
+    try {
+      const res = await fetch(`/api/v1/admin/registrations/${requestId}/decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+        body: JSON.stringify({ decision }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        notify('Decision failed', data.detail || 'Could not record the decision.');
+        return;
+      }
+      await loadRegistrations();
+    } finally {
+      setAdminBusy(false);
+    }
+  }
+
+  async function handleAddSpecialty(nom) {
+    setAdminBusy(true);
+    try {
+      const res = await fetch('/api/v1/admin/specialties', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+        body: JSON.stringify({ nom }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        notify('Could not add the specialty', data.detail || 'Please try again.');
+        return;
+      }
+      await loadSpecialties();
+    } finally { setAdminBusy(false); }
+  }
+
+  async function handleDeleteSpecialty(s) {
+    if (!(await confirmDelete(`Delete the "${s.nom}" specialty?`, 'This cannot be undone.'))) return;
+    setAdminBusy(true);
+    try {
+      const res = await fetch(`/api/v1/admin/specialties/${s.id}`, { method: 'DELETE', headers: authHeaders(token) });
+      if (res.status === 204) await loadSpecialties();
+    } finally { setAdminBusy(false); }
+  }
+
+  async function handleAddSkillAdmin(nom) {
+    setAdminBusy(true);
+    try {
+      await apiPost('/api/v1/skills/', { nom });
+    } catch (err) {
+      notify('Could not add the skill', err.message || 'Please try again.');
+    } finally {
+      await loadSkillsCache();
+      setAdminBusy(false);
+    }
+  }
+
+  async function handleDeleteSkillAdmin(s) {
+    if (!(await confirmDelete(`Delete the "${s.nom}" skill?`, 'Members will lose it. This cannot be undone.'))) return;
+    setAdminBusy(true);
+    try {
+      const res = await fetch(`/api/v1/skills/${s.id}`, { method: 'DELETE', headers: authHeaders(token) });
+      if (!res.ok && res.status !== 204) notify('Could not delete the skill', 'Please try again.');
+      await loadSkillsCache();
+    } finally { setAdminBusy(false); }
+  }
+
+  // ── Dedicated-page handlers ─────────────────────────────────
+  async function loadEventsCache() {
+    try {
+      const res = await fetch('/api/v1/events/?limit=200', { headers: authHeaders(token) });
+      setEventsCache(res.ok ? await res.json() : []);
+    } catch {
+      setEventsCache([]);
+    }
+  }
+
+  async function loadSkillsCache() {
+    try {
+      const res = await fetch('/api/v1/skills/?limit=200', { headers: authHeaders(token) });
+      setSkillsCache(res.ok ? await res.json() : []);
+    } catch {
+      setSkillsCache([]);
+    }
+  }
+
+  async function loadEventParticipants(eventId) {
+    try {
+      const res = await fetch(`/api/v1/events/${eventId}/participants`, { headers: authHeaders(token) });
+      if (!res.ok) throw new Error('participants unavailable');
+      const rows = await res.json();
+      // Join with the members list to get names/scores for the flexbox cards.
+      const byId = new Map(members.map((m) => [m.id, m]));
+      setEventParticipants(rows.map((p) => {
+        const m = byId.get(p.member_id);
+        return {
+          id: p.member_id,
+          name: m ? m.name : `${p.member_id.slice(0, 8)}…`,
+          role: m ? m.role : '',
+          score: m ? m.score : null,
+          status: m ? m.status : '',
+          participationId: { event_id: p.event_id, role: p.role, date: p.date },
+        };
+      }));
+    } catch {
+      setEventParticipants([]);
+    }
+  }
+
+  async function handleCreateMemberPage(payload) {
+    const { skills = [], ...memberBody } = payload;
+    const created = await apiPost('/api/v1/members/', memberBody);
+    // Attach the skills picked in the creation form (same endpoint as the profile page).
+    for (const skillName of skills) {
+      const skill = skillsCache.find((s) => s.nom === skillName);
+      if (!skill) continue;
+      await apiPost(`/api/v1/members/${created.id}/skills/${skill.id}`, {});
+    }
+    goToView('members');
+    await refreshData();
+  }
+
+  async function handleCreateEventPage(payload) {
+    const { participants, ...eventBody } = payload;
+    const created = await apiPost('/api/v1/events/', eventBody);
+    // Check in the selected members one by one.
+    for (const memberId of participants) {
+      await apiPost(`/api/v1/participations/members/${memberId}`, {
+        event_id: created.id,
+        role: 'Participant',
+        date: `${eventBody.date}T10:00:00`,
+      });
+    }
+    goToView('events');
+    await loadEventsCache();
+    await refreshData();
+  }
+
+  async function handleAddParticipants(memberIds) {
+    const ev = (eventDetailInfo && eventDetailInfo.id === page.eventId)
+      ? eventDetailInfo
+      : eventsCache.find((e) => e.id === page.eventId);
+    for (const memberId of memberIds) {
+      await apiPost(`/api/v1/participations/members/${memberId}`, {
+        event_id: page.eventId,
+        role: 'Participant',
+        date: `${ev ? ev.date : new Date().toISOString().slice(0, 10)}T10:00:00`,
+      });
+    }
+    await loadEventParticipants(page.eventId);
+    await refreshData();
+  }
+
+  async function handleRemoveParticipant(memberId) {
+    const p = eventParticipants.find((x) => x.id === memberId);
+    if (!p) return;
+    const res = await fetch(`/api/v1/participations/members/${memberId}/events/${page.eventId}`, {
+      method: 'DELETE',
+      headers: authHeaders(token),
+    });
+    if (res.status === 204) {
+      await loadEventParticipants(page.eventId);
+      await refreshData();
+    }
+  }
+
+  async function openMemberDetail(memberId, slug = null) {
+    await loadSkillsCache();
+    setPage({ name: 'memberDetail', memberId, slug });
+    try {
+      const headers = authHeaders(token);
+      const [pRes, rRes, vRes] = await Promise.all([
+        fetch(`/api/v1/members/${memberId}/profile`, { headers }),
+        fetch(`/api/v1/members/${memberId}/recommendations`, { headers }),
+        fetch(`/api/v1/engagement-vectors/${memberId}`, { headers }),
+      ]);
+      if (!pRes.ok) throw new Error(`API error ${pRes.status}`);
+      const data = await pRes.json();
+      const recs = rRes.ok ? await rRes.json() : [];
+      const vec = vRes.ok ? await vRes.json() : null; // 404 = cache empty — fine
+      setProfile(data);
+      setRecommendations(recs);
+      setMemberVectors(vec);
+      setProfileError(null);
+    } catch {
+      setProfile(null);
+      setProfileError('Profile is unavailable right now (API offline).');
+    }
+  }
+
+  async function handleSaveMemberInfo(payload) {
+    await fetch(`/api/v1/members/${page.memberId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+      body: JSON.stringify(payload),
+    }).then(async (res) => {
+      if (!res.ok) {
+        let detail = `API error ${res.status}`;
+        try { const j = await res.json(); if (j.detail) detail = j.detail; } catch { /* ignore */ }
+        throw new Error(detail);
+      }
+    });
+    await openMemberDetail(page.memberId); // reload profile
+    await refreshData();
+  }
+
+  async function handleSaveEventInfo(payload) {
+    const res = await fetch(`/api/v1/events/${page.eventId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      let detail = `API error ${res.status}`;
+      try { const j = await res.json(); if (j.detail) detail = j.detail; } catch { /* ignore */ }
+      throw new Error(detail);
+    }
+    const updated = await res.json();
+    // Refresh both the detail-page source and the events list cache.
+    setEventDetailInfo(updated);
+    setEventsCache((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+  }
+
+  async function handleAddSkill(skillName) {
+    const skill = skillsCache.find((s) => s.nom === skillName);
+    if (!skill) return;
+    await apiPost(`/api/v1/members/${page.memberId}/skills/${skill.id}`, {});
+    await openMemberDetail(page.memberId);
+  }
+
+  async function handleRemoveSkill(skillName) {
+    const skill = skillsCache.find((s) => s.nom === skillName);
+    if (!skill) return;
+    const res = await fetch(`/api/v1/members/${page.memberId}/skills/${skill.id}`, {
+      method: 'DELETE',
+      headers: authHeaders(token),
+    });
+    if (res.ok) await openMemberDetail(page.memberId);
+  }
+
+  async function handleAddCertPage(payload) {
+    await apiPost('/api/v1/certifications/', { ...payload, member_id: page.memberId });
+    await openMemberDetail(page.memberId);
+  }
+
+  async function handleDeleteCertPage(certId) {
+    if (!(await confirmDelete('Delete this certification?', 'This cannot be undone.'))) return;
+    const res = await fetch(`/api/v1/certifications/${certId}`, {
+      method: 'DELETE',
+      headers: authHeaders(token),
+    });
+    if (res.status === 204) await openMemberDetail(page.memberId);
+  }
+
+  async function handleRecalculateScore() {
+    await apiPost(`/api/v1/engagement-scores/recalculate/${page.memberId}`, {});
+    await openMemberDetail(page.memberId);
+    await refreshData();
+  }
+
+  async function resolveMemberSlug(slug) {
+    setCurrentView('members');
+    try {
+      const res = await fetch(`/api/v1/members/by-slug/${slug}`, { headers: authHeaders(token) });
+      if (!res.ok) throw new Error('not found');
+      const m = await res.json();
+      await openMemberDetail(m.id, slug);
+    } catch {
+      setPage({ name: 'memberDetail', memberId: null, slug });
+      setProfile(null);
+      setRecommendations([]);
+      setProfileError('Member not found.');
+    }
+  }
+
+  async function resolveEventSlug(slug) {
+    setCurrentView('events');
+    try {
+      const res = await fetch(`/api/v1/events/by-slug/${slug}`, { headers: authHeaders(token) });
+      if (!res.ok) throw new Error('not found');
+      const ev = await res.json();
+      setEventDetailInfo(ev);
+      setPage({ name: 'eventDetail', eventId: ev.id, slug });
+      await loadEventParticipants(ev.id);
+    } catch {
+      setEventDetailInfo(null);
+      setPage({ name: 'eventDetail', eventId: null, slug });
+    }
+  }
+
+  async function handleDeleteMember(member) {
+    if (!(await confirmDelete(`Delete ${member.name}?`, 'This cannot be undone.'))) return;
+    const res = await fetch(`/api/v1/members/${member.id}`, {
+      method: 'DELETE',
+      headers: authHeaders(token),
+    });
+    if (res.status === 204) {
+      await refreshData();
+    } else {
+      notify('Could not delete the member', 'Please try again.');
+    }
+  }
 
   const authHeaders = (t) => (t ? { Authorization: `Bearer ${t}` } : {});
 
@@ -230,7 +744,10 @@ export default function App() {
     }
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    try {
+      await fetch('/api/v1/auth/logout', { method: 'POST', headers: authHeaders(token) });
+    } catch { /* offline — still drop the token locally */ }
     localStorage.removeItem('token');
     setToken(null);
     setOfficer(null);
@@ -238,37 +755,6 @@ export default function App() {
     setStats(null);
     setIsLive(false);
     setApiStatus('offline');
-  }
-
-  async function openProfile(member) {
-    setProfileMember(member);
-    setProfile(null);
-    setRecommendations([]);
-    setProfileError(null);
-    setProfileLoading(true);
-    try {
-      const headers = authHeaders(token);
-      const [pRes, rRes] = await Promise.all([
-        fetch(`/api/v1/members/${member.id}/profile`, { headers }),
-        fetch(`/api/v1/members/${member.id}/recommendations`, { headers }),
-      ]);
-      if (!pRes.ok) throw new Error(`API error ${pRes.status}`);
-      const data = await pRes.json();
-      const recs = rRes.ok ? await rRes.json() : [];
-      setProfile(data);
-      setRecommendations(recs);
-    } catch {
-      setProfileError('Profile is unavailable right now (API offline).');
-    } finally {
-      setProfileLoading(false);
-    }
-  }
-
-  function closeProfile() {
-    setProfileMember(null);
-    setProfile(null);
-    setRecommendations([]);
-    setProfileError(null);
   }
 
   useEffect(() => {
@@ -288,14 +774,19 @@ export default function App() {
         if (!meRes.ok) throw new Error(`API error ${meRes.status}`);
         const me = await meRes.json();
 
-        const [memberRows, scoreRows, statsData] = await Promise.all([
-          fetchAllPages('/api/v1/members/', token),
+        const [memberRows, scoreRows, statsData, segmentsData] = await Promise.all([
+          fetchMembers(token, backendFilters),
           fetchAllPages('/api/v1/engagement-scores/', token),
           fetch('/api/v1/stats/dashboard', { headers: authHeaders(token) }).then((r) => {
             if (!r.ok) throw new Error(`API error ${r.status}`);
             return r.json();
           }),
+          // v2 analytics — optional: an empty cache must not break the dashboard.
+          fetch('/api/v1/engagement-vectors/segments', { headers: authHeaders(token) })
+            .then((r) => (r.ok ? r.json() : []))
+            .catch(() => []),
         ]);
+        setSegmentData(Array.isArray(segmentsData) ? segmentsData : []);
 
         // Keep the most recent engagement score per member.
         const latestScoreByMember = {};
@@ -308,6 +799,7 @@ export default function App() {
 
         const live = memberRows.map((m) => ({
           id: m.id,
+          slug: m.slug,
           name: `${m.prenom} ${m.nom}`.trim(),
           role: m.specialite,
           year: mapAnnee(m.annee),
@@ -318,6 +810,7 @@ export default function App() {
         if (!cancelled) {
           setOfficer(me);
           setMembers(live);
+          setScoreRows(scoreRows);
           setStats(statsData);
           setIsLive(true);
           setApiStatus('live');
@@ -330,6 +823,7 @@ export default function App() {
 
     loadBackendData();
     return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   // بيانات الـ Monthly Activity Trend لصفحة الـ Engagement
@@ -349,6 +843,28 @@ export default function App() {
   // تصفية الأعضاء (فلتر واحد لكل نوع)
   // ── Officer login screen (no valid token yet) ──────────────
   if (!token) {
+    // Public access-application flow (apply form / waiting page).
+    if (loginScreen !== 'login') {
+      return (
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+          <ApplyPage
+            submittedEmail={loginScreen === 'waiting' ? appliedEmail : null}
+            onSubmitted={async (payload) => {
+              const res = await fetch('/api/v1/auth/apply', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+              });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(data.detail || 'Could not send the application');
+              setAppliedEmail(payload.email);
+              setLoginScreen('waiting');
+            }}
+          />
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
@@ -364,11 +880,12 @@ export default function App() {
               <label htmlFor="login-email" className="text-xs font-semibold text-slate-600 block mb-1.5">Email</label>
               <input
                 id="login-email"
-                type="email"
+                type="text"
                 required
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="officer@ieee.org"
+                placeholder="admin"
+                autoComplete="username"
                 className="w-full bg-slate-100 px-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
               />
             </div>
@@ -398,6 +915,12 @@ export default function App() {
           <p className="text-[11px] text-slate-400 mt-6 text-center">
             Access is reserved for IEEE ESSTHS officers.
           </p>
+          <button
+            onClick={() => setLoginScreen('apply')}
+            className="w-full mt-3 text-xs font-semibold text-blue-600 hover:text-blue-700 py-2"
+          >
+            Request access →
+          </button>
         </div>
       </div>
     );
@@ -414,9 +937,9 @@ export default function App() {
     setSelectedYear(null);
     setSelectedStatus(null);
     setSelectedCommittee(null);
+    setSearchQuery('');
+    if (isLive && token) applyFilters(token);
   };
-
-  const unreadCount = notifications.filter(n => n.unread).length;
 
   // ── Dashboard values derived from /api/v1/stats/dashboard ──
   const k = stats ? stats.kpis : null;
@@ -443,6 +966,7 @@ export default function App() {
     ? stats.members_by_specialite : MOCK_SPECIALITES;
   const topSkillData = stats && stats.top_skills && stats.top_skills.length
     ? stats.top_skills : MOCK_TOP_SKILLS;
+  const maxSegment = Math.max(...segmentData.map((s) => s.count), 1);
   const maxSpeciality = Math.max(...specialityData.map((s) => s.count), 1);
   const maxSkill = Math.max(...topSkillData.map((t) => t.count), 1);
 
@@ -482,40 +1006,57 @@ export default function App() {
             <p className="text-xs font-semibold text-slate-400 px-3 mb-3 uppercase tracking-wider">Main</p>
             <nav className="space-y-1">
               <button 
-                onClick={() => setCurrentView('dashboard')}
+                onClick={() => goToView('dashboard')}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'dashboard' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
               >
                 <LayoutDashboard size={18} /> Dashboard
               </button>
               <button 
-                onClick={() => setCurrentView('members')}
+                onClick={() => goToView('members')}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'members' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
               >
                 <Users size={18} /> Members
               </button>
               <button 
-                onClick={() => setCurrentView('engagement')}
+                onClick={() => goToView('engagement')}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'engagement' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
               >
                 <TrendingUp size={18} /> Engagement
               </button>
-              <a href="#" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm">
-                <Lightbulb size={18} /> Insights
-              </a>
-              <a href="#" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm">
-                <FileText size={18} /> Reports
-              </a>
+              <button 
+                onClick={() => { goToView('events'); loadEventsCache(); }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'events' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+              >
+                <CalendarDays size={18} /> Events
+              </button>
+
+              {officer && officer.role === 'super_admin' && (
+                <>
+                  <p className="text-xs font-semibold text-slate-400 px-3 mt-6 mb-3 uppercase tracking-wider">Administration</p>
+                  <button
+                    onClick={() => goToView('registrations')}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'registrations' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+                  >
+                    <UserPlus size={18} /> Registrations
+                  </button>
+                  <button
+                    onClick={() => goToView('audit')}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'audit' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+                  >
+                    <ScrollText size={18} /> Activity Log
+                  </button>
+                  <button
+                    onClick={() => goToView('predefined')}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${currentView === 'predefined' ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'}`}
+                  >
+                    <Database size={18} /> Predefined Data
+                  </button>
+                </>
+              )}
+
             </nav>
 
-            <p className="text-xs font-semibold text-slate-400 px-3 mt-8 mb-3 uppercase tracking-wider">System</p>
-            <nav className="space-y-1">
-              <a href="#" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm">
-                <Settings size={18} /> Settings
-              </a>
-              <a href="#" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm">
-                <HelpCircle size={18} /> Help & Support
-              </a>
-            </nav>
+
           </div>
         </div>
 
@@ -538,56 +1079,8 @@ export default function App() {
       <main className="flex-1 flex flex-col h-screen overflow-y-auto">
         
         {/* Topbar */}
-        <header className="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between sticky top-0 z-20">
-          <div className="flex items-center gap-4 w-1/3">
-            <div className="relative w-full">
-              <Search className="absolute left-3 top-2.5 text-slate-400" size={18} />
-              <input 
-                type="text" 
-                placeholder="Search members..." 
-                className="w-full bg-slate-100 pl-10 pr-4 py-2 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              />
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-4 relative">
-            <div className="relative">
-              <button 
-                onClick={() => setShowNotifications(!showNotifications)}
-                className="p-2 text-slate-600 hover:bg-slate-100 rounded-xl relative transition-colors"
-              >
-                <Bell size={20} />
-                {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full ring-2 ring-white"></span>
-                )}
-              </button>
-
-              {showNotifications && (
-                <div className="absolute right-0 mt-3 w-80 bg-white border border-slate-200 rounded-2xl shadow-xl py-3 px-4 z-50">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Notifications</h3>
-                    <button 
-                      onClick={() => setNotifications(notifications.map(n => ({ ...n, unread: false })))}
-                      className="text-xs text-blue-600 font-semibold hover:underline"
-                    >
-                      Mark all as read
-                    </button>
-                  </div>
-                  <div className="space-y-3 max-h-64 overflow-y-auto">
-                    {notifications.map((notif) => (
-                      <div key={notif.id} className={`p-2.5 rounded-xl text-xs transition-colors flex gap-2 items-start ${notif.unread ? 'bg-blue-50/50' : 'hover:bg-slate-50'}`}>
-                        {notif.unread ? <span className="w-2 h-2 mt-1 bg-blue-600 rounded-full shrink-0"></span> : <span className="w-2 h-2 mt-1 opacity-0 shrink-0"></span>}
-                        <div className="flex-1">
-                          <p className="text-slate-800 font-medium leading-relaxed">{notif.text}</p>
-                          <span className="text-[10px] text-slate-400 mt-1 block flex items-center gap-1"><Clock size={10} /> {notif.time}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
+        <header className="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-end sticky top-0 z-20">
+          <div className="flex items-center gap-4">
             {apiStatus !== 'connecting' && (
               <span className={`text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${apiStatus === 'live' ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
                 {apiStatus === 'live' ? '● API live' : '● API offline · mock data'}
@@ -613,7 +1106,93 @@ export default function App() {
         </header>
 
         {/* Dynamic Views Content */}
-        {currentView === 'dashboard' ? (
+        {currentView === 'registrations' && officer?.role === 'super_admin' ? (
+          <RegistrationsPage
+            requests={regRequests}
+            onDecision={handleRegistrationDecision}
+            busyId={adminBusy ? 'busy' : null}
+          />
+        ) : currentView === 'audit' && officer?.role === 'super_admin' ? (
+          <AuditPage
+            logs={auditLogs}
+            filters={auditFilters}
+            onFilterChange={setAuditFilters}
+            onRefresh={() => loadAuditLogs()}
+            loading={auditLoading}
+          />
+        ) : currentView === 'predefined' && officer?.role === 'super_admin' ? (
+          <PredefinedDataPage
+            specialties={specialties}
+            onAddSpecialty={handleAddSpecialty}
+            onDeleteSpecialty={handleDeleteSpecialty}
+            skills={skillsCache}
+            onAddSkill={handleAddSkillAdmin}
+            onDeleteSkill={handleDeleteSkillAdmin}
+            busy={adminBusy}
+          />
+        ) : page?.name === 'addMember' ? (
+          <div className="p-8">
+            <AddMemberPage
+              onSave={handleCreateMemberPage}
+              onCancel={() => goToView('members')}
+              specialties={specialties}
+              skills={skillsCache}
+            />
+          </div>
+        ) : page?.name === 'addEvent' ? (
+          <div className="p-8">
+            <AddEventPage
+              members={members}
+              onSave={handleCreateEventPage}
+              onCancel={() => goToView('events')}
+            />
+          </div>
+        ) : page?.name === 'eventDetail' ? (
+          <div className="p-8">
+            {(() => {
+              const ev = (eventDetailInfo && eventDetailInfo.id === page.eventId)
+                ? eventDetailInfo
+                : eventsCache.find((e) => e.id === page.eventId);
+              if (!ev) return <p className="text-sm text-slate-400">Event not found.</p>;
+              return (
+                <EventDetailPage
+                  event={ev}
+                  participants={eventParticipants}
+                  allMembers={members}
+                  onAddParticipants={handleAddParticipants}
+                  onRemoveParticipant={handleRemoveParticipant}
+                  onSaveInfo={handleSaveEventInfo}
+                  onBack={() => goToView('events')}
+                />
+              );
+            })()}
+          </div>
+        ) : page?.name === 'memberDetail' ? (
+          <div className="p-8">
+            {profile ? (
+              <MemberDetailPage
+                key={page.memberId}
+                profile={profile}
+                skills={skillsCache}
+                recommendations={recommendations}
+                onSaveInfo={handleSaveMemberInfo}
+                onAddSkill={handleAddSkill}
+                onRemoveSkill={handleRemoveSkill}
+                onAddCertification={handleAddCertPage}
+                onDeleteCertification={handleDeleteCertPage}
+                onRecalculate={handleRecalculateScore}
+                vectors={memberVectors}
+                specialties={specialties}
+                onClose={() => goToView('members')}
+              />
+            ) : (
+              <div>
+                <button onClick={() => goToView('members')} className="text-xs font-semibold text-slate-600 px-3 py-2 rounded-xl hover:bg-slate-100 mb-4">← Back to Members</button>
+                {profileError && <p role="alert" className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3 max-w-md">{profileError}</p>}
+              </div>
+            )}
+          </div>
+        ) : currentView === 'dashboard' ? (
           
           /* DASHBOARD VIEW */
           <div className="p-8 space-y-6">
@@ -740,6 +1319,29 @@ export default function App() {
                 </div>
               </div>
 
+              {/* Engagement Segments (v2 analytics) — bars */}
+              {segmentData.length > 0 && (
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4" data-testid="segments-chart">
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-sm">Engagement Segments</h3>
+                    <p className="text-xs text-slate-400">k-means profiles over the 5 engagement vectors</p>
+                  </div>
+                  <div className="space-y-3 pt-2">
+                    {segmentData.map((s) => (
+                      <div key={s.label} className="space-y-1">
+                        <div className="flex justify-between text-xs font-semibold text-slate-700">
+                          <span className="truncate pr-2">{s.label}</span>
+                          <span className="text-slate-400">{s.count}</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                          <div className="bg-indigo-500 h-full rounded-full" style={{ width: `${(s.count / maxSegment) * 100}%` }}></div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Top Skills — bars */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                 <div>
@@ -765,6 +1367,49 @@ export default function App() {
 
           </div>
 
+        ) : currentView === 'events' ? (
+
+          /* EVENTS VIEW */
+          <div className="p-8 space-y-6">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">Events</h2>
+                <p className="text-xs text-slate-400">All IEEE ESSTHS branch events</p>
+              </div>
+              {isLive && (
+                <button
+                  onClick={() => goTo('#/events/new')}
+                  className="flex items-center gap-1 text-xs bg-blue-600 text-white px-3 py-1.5 rounded-xl font-semibold hover:bg-blue-700 transition-colors"
+                >
+                  <Plus size={14} /> Add Event
+                </button>
+              )}
+            </div>
+            {eventsCache.length === 0 ? (
+              <p className="text-sm text-slate-400">No events yet{isLive ? ' — create the first one!' : ' (API offline)'}</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                {eventsCache.map((ev) => (
+                  <button
+                    key={ev.id}
+                    onClick={() => goToEvent(ev)}
+                    className="text-left bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition-colors space-y-2 overflow-hidden"
+                  >
+                    {ev.banner && (
+                      <img src={ev.banner} alt="" className="w-full h-24 object-cover rounded-xl -mt-2 mb-1" />
+                    )}
+                    <div className="flex items-start justify-between">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 uppercase">{ev.type}</span>
+                      <span className="text-[10px] text-slate-400">{ev.date}</span>
+                    </div>
+                    <h3 className="font-bold text-slate-900">{ev.titre}</h3>
+                    <p className="text-xs text-blue-600 font-semibold">View details & attendees →</p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
         ) : currentView === 'members' ? (
 
           /* MEMBERS VIEW */
@@ -780,10 +1425,14 @@ export default function App() {
               <div>
                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Year</p>
                 <div className="space-y-1 text-sm">
-                  {['1st', '2nd', '3rd', '4th', 'Graduate'].map((yr) => (
+                  {['1st', '2nd', '3rd', 'Graduate'].map((yr) => (
                     <button
                       key={yr}
-                      onClick={() => setSelectedYear(selectedYear === yr ? null : yr)}
+                      onClick={() => {
+                        const next = selectedYear === yr ? null : yr;
+                        setSelectedYear(next);
+                        if (isLive && token) applyFilters(token, { year: next });
+                      }}
                       className={`w-full text-left px-3 py-1.5 rounded-xl font-medium transition-colors ${selectedYear === yr ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
                     >
                       {yr}
@@ -798,7 +1447,11 @@ export default function App() {
                   {(isLive ? ['Active', 'Inactive'] : ['Active', 'At-risk', 'Inactive']).map((st) => (
                     <button
                       key={st}
-                      onClick={() => setSelectedStatus(selectedStatus === st ? null : st)}
+                      onClick={() => {
+                        const next = selectedStatus === st ? null : st;
+                        setSelectedStatus(next);
+                        if (isLive && token) applyFilters(token, { status: next });
+                      }}
                       className={`w-full text-left px-3 py-1.5 rounded-xl font-medium transition-colors ${selectedStatus === st ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
                     >
                       {st}
@@ -826,12 +1479,76 @@ export default function App() {
             </div>
 
             <div className="flex-1 p-8 overflow-y-auto bg-slate-50 space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex-1">
                   <h2 className="text-xl font-bold text-slate-900">Members Explorer</h2>
                   <p className="text-xs text-slate-400">Aug 5, 2026</p>
                 </div>
-                <span className="text-xs bg-slate-200 text-slate-700 font-bold px-3 py-1 rounded-full">{filteredMembers.length} members</span>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="text"
+                    placeholder="Search name or email…"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSearchQuery(val);
+                      if (isLive && token) applyFilters(token);
+                      else {
+                        // Client-side search on mock/offline data
+                        const q = val.toLowerCase().trim();
+                        const filtered = members.filter(m =>
+                          !q
+                          || m.name.toLowerCase().includes(q)
+                          || m.role.toLowerCase().includes(q)
+                        );
+                        setMembers(filtered);
+                      }
+                    }}
+                    className="w-48 px-3 py-1.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400"
+                  />
+                  {isLive && (
+                    <button
+                      onClick={() => goTo('#/members/new')}
+                      className="flex items-center gap-1 text-xs bg-blue-600 text-white px-3 py-1.5 rounded-xl font-semibold hover:bg-blue-700 transition-colors"
+                    >
+                      <Plus size={14} /> Add Member
+                    </button>
+                  )}
+                  {isLive && (
+                    <button
+                      onClick={() => goTo('#/events/new')}
+                      className="flex items-center gap-1 text-xs bg-white text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl font-semibold hover:bg-slate-50 transition-colors"
+                    >
+                      <Plus size={14} /> Add Event
+                    </button>
+                  )}
+                  {isLive && (
+                    <button
+                      onClick={() => {
+                        fetch('/api/v1/members/export', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                          body: JSON.stringify(backendFilters),
+                        })
+                          .then((r) => r.blob())
+                          .then((blob) => {
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = 'memberinsight_export.csv';
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            URL.revokeObjectURL(url);
+                          })
+                          .catch(() => { /* export failed — ignore */ });
+                      }}
+                      className="text-xs bg-white text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl font-semibold hover:bg-slate-50 transition-colors"
+                    >
+                      Export CSV
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -841,9 +1558,9 @@ export default function App() {
                       key={member.id}
                       role="button"
                       tabIndex={0}
-                      onClick={() => openProfile(member)}
+                      onClick={() => { if (isLive) goToMember(member); }}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') openProfile(member);
+                        if (e.key === 'Enter' && isLive) goToMember(member);
                       }}
                       className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 cursor-pointer hover:border-blue-300 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                     >
@@ -857,9 +1574,21 @@ export default function App() {
                             <p className="text-xs text-slate-400">{member.role} · {member.year} year</p>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <span className="text-xl font-bold text-blue-600">{member.score != null ? member.score : '—'}</span>
-                          <p className="text-[10px] text-slate-400 uppercase">score</p>
+                        <div className="flex items-start gap-2">
+                          {isLive && (
+                            <button
+                              aria-label={`Delete ${member.name}`}
+                              title="Delete member"
+                              onClick={(e) => { e.stopPropagation(); handleDeleteMember(member); }}
+                              className="p-1.5 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                          <div className="text-right">
+                            <span className="text-xl font-bold text-blue-600">{member.score != null ? member.score : '—'}</span>
+                            <p className="text-[10px] text-slate-400 uppercase">score</p>
+                          </div>
                         </div>
                       </div>
                       {member.badges && member.badges.length > 0 && (
@@ -1098,145 +1827,7 @@ export default function App() {
 
       </main>
 
-      {/* 3. MEMBER PROFILE DRAWER (Phase D) */}
-      {profileMember && (
-        <>
-          <div className="fixed inset-0 bg-slate-900/30 z-30" onClick={closeProfile}></div>
-          <aside className="fixed inset-y-0 right-0 w-full sm:w-[440px] bg-white border-l border-slate-200 shadow-2xl z-40 overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between z-10">
-              <h3 className="font-bold text-slate-900">Member Profile</h3>
-              <button
-                onClick={closeProfile}
-                title="Close profile"
-                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-6">
-              {profileLoading && (
-                <p className="text-sm text-slate-400">Loading profile…</p>
-              )}
-
-              {profileError && (
-                <p className="text-xs font-medium text-red-600 bg-red-50 rounded-lg px-3 py-2">{profileError}</p>
-              )}
-
-              {profile && (
-                <>
-                  {/* Identity */}
-                  <div className="flex items-start gap-3">
-                    <div className="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center font-bold">
-                      {`${profile.prenom} ${profile.nom}`.split(' ').map((n) => n[0]).join('')}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-bold text-slate-900">{profile.prenom} {profile.nom}</h4>
-                      <p className="text-xs text-slate-400">{profile.specialite} · {mapAnnee(profile.annee)} year</p>
-                      <div className="flex gap-2 mt-2">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${profile.is_active ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
-                          {profile.is_active ? 'Active' : 'Inactive'}
-                        </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">
-                          Score {profile.current_score != null ? profile.current_score : '—'}/10
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Recommendations */}
-                  <section className="space-y-2">
-                    <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <Sparkles size={12} /> Recommendations
-                    </h5>
-                    {recommendations.length > 0 ? (
-                      recommendations.map((rec, idx) => (
-                        <div
-                          key={idx}
-                          className={`text-xs leading-relaxed rounded-xl border px-3 py-2.5 ${REC_STYLES[rec.type] || 'border-slate-100 bg-slate-50 text-slate-600'}`}
-                        >
-                          {rec.message}
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-xs text-slate-400">No recommendations — this member is on track.</p>
-                    )}
-                  </section>
-
-                  {/* Skills */}
-                  <section className="space-y-2">
-                    <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Skills</h5>
-                    {profile.skills.length > 0 ? (
-                      <div className="flex flex-wrap gap-2">
-                        {profile.skills.map((s) => (
-                          <span key={s} className="text-xs bg-blue-50 text-blue-600 font-semibold px-2.5 py-1 rounded-lg">{s}</span>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-slate-400">No skills recorded yet.</p>
-                    )}
-                  </section>
-
-                  {/* Certifications */}
-                  <section className="space-y-2">
-                    <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Certifications</h5>
-                    {profile.certifications.length > 0 ? (
-                      profile.certifications.map((c) => (
-                        <div key={c.id} className="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
-                          <span className="font-semibold text-slate-700 truncate pr-2">{c.nom}</span>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${c.validee ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
-                            {c.validee ? 'Validated' : 'Pending'}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-xs text-slate-400">No certifications yet.</p>
-                    )}
-                  </section>
-
-                  {/* Events */}
-                  <section className="space-y-2">
-                    <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <CalendarDays size={12} /> Events
-                    </h5>
-                    {profile.participations.length > 0 ? (
-                      profile.participations.map((p) => (
-                        <div key={`${p.event_id}-${p.date}`} className="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
-                          <div className="min-w-0">
-                            <p className="font-semibold text-slate-700 truncate">{p.event_title}</p>
-                            <p className="text-[10px] text-slate-400">{fmtDate(p.date)}</p>
-                          </div>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 whitespace-nowrap">{p.role}</span>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-xs text-slate-400">No event participation yet.</p>
-                    )}
-                  </section>
-
-                  {/* Score history */}
-                  <section className="space-y-2">
-                    <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <TrendingUp size={12} /> Score history
-                    </h5>
-                    {profile.score_history.length > 0 ? (
-                      <div className="bg-slate-50 rounded-xl px-3 py-3">
-                        <ScoreSparkline history={profile.score_history} />
-                        <div className="flex justify-between text-[10px] text-slate-400 mt-1">
-                          <span>{fmtDate(profile.score_history[0].date_calcul)}</span>
-                          <span>{fmtDate(profile.score_history[profile.score_history.length - 1].date_calcul)}</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-slate-400">No score computed yet.</p>
-                    )}
-                  </section>
-                </>
-              )}
-            </div>
-          </aside>
-        </>
-      )}
+      <ConfirmDialogHost dialogs={dialogs} onResolve={resolveDialog} />
 
     </div>
   );
