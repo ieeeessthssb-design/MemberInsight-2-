@@ -119,6 +119,19 @@ class TestMembersAPI:
         resp = await auth_client.put(f"{self.BASE}/{fake_id}", json={"nom": "X"})
         assert resp.status_code == 404
 
+    async def test_update_member_accepts_graduate_year(self, auth_client):
+        """Regression: 'Graduate' (8 chars) crashed against the old VARCHAR(5)
+        annee column with a 500. The column is now VARCHAR(20)."""
+        create_resp = await auth_client.post(
+            f"{self.BASE}/", json=self._member_payload()
+        )
+        member_id = create_resp.json()["id"]
+        resp = await auth_client.put(
+            f"{self.BASE}/{member_id}", json={"annee": "Graduate"}
+        )
+        assert resp.status_code == 200
+        assert resp.json()["annee"] == "Graduate"
+
     # -- Delete --
 
     async def test_delete_member(self, auth_client):

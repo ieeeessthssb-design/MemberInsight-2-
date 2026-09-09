@@ -56,6 +56,12 @@ async def init_db() -> None:
     # 1. Schema — create missing tables from the ORM models.
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # Light-weight idempotent column migrations (create_all only adds
+        # missing *tables*, never widens existing *columns*).
+        # members.annee was VARCHAR(5); 'Graduate' (8 chars) needs more.
+        await conn.execute(text(
+            "ALTER TABLE members ALTER COLUMN annee TYPE VARCHAR(20)"
+        ))
 
     # 2. Keep identity sequences aligned if data was inserted with
     #    explicit integer PKs (e.g. by the CSV seeder).

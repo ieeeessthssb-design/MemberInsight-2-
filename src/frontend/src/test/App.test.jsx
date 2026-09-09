@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 
@@ -302,6 +302,99 @@ describe('Dashboard composition charts (Phase C)', () => {
     expect(await screen.findByText('Members by Year')).toBeInTheDocument();
     expect(screen.getByText('Python')).toBeInTheDocument();
     expect(screen.getByText('41')).toBeInTheDocument();
+  });
+});
+
+describe('Loading UI (themed skeletons & splash)', () => {
+  const MEMBERS = [
+    { id: 'm1', prenom: 'Sara', nom: 'Mansouri', email: 'sara@club.local',
+      annee: '2A', specialite: 'Informatique', is_active: true },
+    { id: 'm2', prenom: 'Omar', nom: 'Benali', email: 'omar@club.local',
+      annee: '3A', specialite: 'Reseaux', is_active: false },
+  ];
+
+  it('shows the branded splash while the first payload is in flight, then the app', async () => {
+    let resolveMe;
+    const slowMe = new Promise((resolve) => { resolveMe = resolve; });
+    const base = mockBackend({ members: MEMBERS });
+    const fetchMock = vi.fn(async (url, opts = {}) => {
+      if (url.includes('/auth/me')) return slowMe;
+      return base(url, opts);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    const user = userEvent.setup();
+    await login(user);
+
+    // Splash is visible while /auth/me hangs.
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(screen.getByText(/memberinsight/i)).toBeInTheDocument();
+
+    // Resolve the payload -> splash goes away, dashboard data arrives.
+    resolveMe(jsonResponse(OFFICER));
+    expect(await screen.findByText(/api live/i)).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('shows member card skeletons while a filter refetch is pending', async () => {
+    let resolveMembers;
+    const slowMembers = new Promise((resolve) => { resolveMembers = resolve; });
+    // Boot with an empty roster: the first real rows arrive via the filter.
+    const base = mockBackend({ members: [] });
+    let memberCalls = 0;
+    const fetchMock = vi.fn(async (url, opts = {}) => {
+      // The boot call resolves normally; the later filter-refetch hangs.
+      if (url.includes('/members/?') && ++memberCalls > 1) return slowMembers;
+      return base(url, opts);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+    const user = userEvent.setup();
+    await login(user);
+    await screen.findByText(/api live/i);
+    await user.click(screen.getByRole('button', { name: /members/i }));
+    await screen.findByText(/members explorer/i);
+
+    // Empty list + pending refetch -> themed skeletons, not a bare "none".
+    await user.click(screen.getByText('2nd'));
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+
+    resolveMembers(jsonResponse(MEMBERS.filter((m) => m.annee === '2A')));
+    expect(await screen.findByText(/sara mansouri/i)).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('shows the event-detail loader while a deep-linked event resolves', async () => {
+    let resolveEvent;
+    const slowEvent = new Promise((resolve) => { resolveEvent = resolve; });
+    const EVENTS = [
+      { id: 3, slug: 'ai-workshop-2026', titre: 'AI Workshop', type: 'Workshop',
+        date: '2026-09-15', description: 'Intro to AI', banner: null },
+    ];
+    const base = mockBackend({ members: MEMBERS, events: EVENTS });
+    const fetchMock = vi.fn(async (url, opts = {}) => {
+      if (url.includes('/by-slug/')) return slowEvent;
+      return base(url, opts);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    localStorage.setItem('token', 'tok-123');
+    window.location.hash = '#/events/ai-workshop-2026';
+    render(<App />);
+
+    // Boot settles first (all boot endpoints resolve via the base mock), so
+    // the only pending request left is the deliberately-hanging /by-slug/.
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/by-slug/'),
+        expect.anything(),
+      ),
+    );
+    expect(await screen.findByRole('status', {}, { timeout: 3000 })).toBeInTheDocument();
+
+    resolveEvent(jsonResponse(EVENTS[0]));
+    expect(await screen.findByText(/AI Workshop/i)).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
 

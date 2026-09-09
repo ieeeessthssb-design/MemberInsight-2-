@@ -1,42 +1,112 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+/* ── MemberInsight loading UI ──────────────────────────────────── */
+
+/* Radar-style "Signal" loader: expanding rings around a core dot,
+   with a rotating sweep like a radar screen. IEEE-blue themed. */
+.mi-signal {
+  position: relative;
+  display: inline-block;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
+.mi-signal-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid rgba(37, 99, 235, 0.55);
+  animation: mi-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
+.mi-signal-ring-2 {
+  animation-delay: 0.8s;
+}
+
+.mi-signal-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22%;
+  height: 22%;
+  margin: -11% 0 0 -11%;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #2563eb, #10b981);
+  box-shadow: 0 0 12px rgba(37, 99, 235, 0.5);
+}
+
+.mi-signal-sweep {
+  position: absolute;
+  inset: 18%;
+  border-radius: 9999px;
+  border: 2px dashed rgba(16, 185, 129, 0.5);
+  animation: mi-spin 2.4s linear infinite;
+}
+
+@keyframes mi-ping {
+  0%   { transform: scale(0.55); opacity: 0.9; }
+  75%,
+  100% { transform: scale(1.25); opacity: 0; }
+}
+
+@keyframes mi-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Shimmer used by every skeleton block. */
+.mi-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #e2e8f0;
+}
+
+.mi-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.65),
+    transparent
+  );
+  animation: mi-shimmer 1.5s infinite;
+}
+
+@keyframes mi-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+/* Inline three-dot pulse for buttons. */
+.mi-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.mi-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: mi-dot 1.2s infinite ease-in-out;
+}
+
+.mi-dots span:nth-child(2) { animation-delay: 0.15s; }
+.mi-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes mi-dot {
+  0%,
+  80%,
+  100% { opacity: 0.25; transform: translateY(0); }
+  40%  { opacity: 1; transform: translateY(-2px); }
+}
+
+/* Respect users who prefer stillness: no pings, sweeps or shimmer. */
+@media (prefers-reduced-motion: reduce) {
+  .mi-signal-ring,
+  .mi-signal-sweep,
+  .mi-skeleton::after,
+  .mi-dots span {
+    animation: none;
   }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
-}
-
-.card {
-  padding: 2em;
-}
-
-.read-the-docs {
-  color: #888;
+  .mi-signal-ring { opacity: 0.35; }
+  .mi-signal-ring-2 { display: none; }
 }
