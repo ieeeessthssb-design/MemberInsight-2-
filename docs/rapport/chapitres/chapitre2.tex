@@ -58,7 +58,7 @@ dashboard React qui les rend actionnables. Le tableau
     Accès & Fichiers partagés & JWT + rôles + audit \\
     Analyse & Aucune & KPIs, segments, risque d'attrition \\
     Export & Copier-coller & CSV en un clic \\
-    Reproductibilité & Nulle & Notebooks + tests (540) \\
+    Reproductibilité & Nulle & Notebooks + tests (581) \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -139,7 +139,8 @@ L'authentification repose sur des \textbf{JSON Web Tokens} (RFC~7519) signés
 et expirants, avec un contrôle d'accès basé sur les rôles
 (\emph{Role-Based Access Control}) : \texttt{officer}, \texttt{admin},
 \texttt{super-admin}. Les mots de passe sont hachés avec
-\textbf{bcrypt}. \emph{Supabase Auth} (option du cahier) a été écarté :
+\textbf{PBKDF2-HMAC-SHA256} (RFC~8018, implémentation standard
+\texttt{hashlib}, salage par utilisateur). \emph{Supabase Auth} (option du cahier) a été écarté :
 il aurait introduit une dépendance externe et un modèle de données non
 maîtrisé pour un besoin couvert par ~200 lignes de code.
 
@@ -160,9 +161,9 @@ maîtrisé pour un besoin couvert par ~200 lignes de code.
     API & FastAPI, SQLAlchemy 2.0, asyncpg & Endpoints REST, ORM asynchrone \\
     Base de données & PostgreSQL 16, Alembic & Persistance, migrations \\
     Frontend & React 18, Vite & Dashboard interactif \\
-    Tests & pytest, Vitest, RTL & 480 tests backend, 60 tests frontend \\
-    Auth & JWT (python-jose), bcrypt & Sessions officers, RBAC \\
-    Qualité & ruff/eslint, coverage & Lint et couverture \\
+    Tests & pytest, Vitest, RTL & 516 tests backend, 65 tests frontend \\
+    Auth & JWT (PyJWT), PBKDF2-HMAC-SHA256 & Sessions officers, RBAC \\
+    Déploiement & Docker, Render, Neon Postgres & Conteneur unique, hébergement géré \\
     \bottomrule
   \end{tabular}
 \end{table}

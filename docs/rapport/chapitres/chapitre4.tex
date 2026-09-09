@@ -31,10 +31,11 @@ technologies mobilisés, par domaine :
     Scoring \& ML & Moteur barème sur mesure ; k-means et régression logistique implémentés en NumPy pur \\
     Backend & FastAPI, SQLAlchemy 2 (asynchrone), Alembic (migrations), Pydantic \\
     Base de données & PostgreSQL (données + cache de calcul), seed reproductible \\
-    Sécurité & JWT (RFC 7519), bcrypt, RBAC à trois niveaux de rôles \\
-    Frontend & React 18, Vite, graphiques SVG sur mesure, Vitest + Testing Library \\
-    Tests & pytest (480 tests), Vitest/RTL (60 tests), harnais d'exécution des notebooks \\
+    Sécurité & JWT (RFC 7519), PBKDF2-HMAC-SHA256 (hashlib), RBAC à trois niveaux de rôles \\
+    Frontend & React 18, Vite, Tailwind CSS, graphiques SVG sur mesure, Vitest + Testing Library \\
+    Tests & pytest (516 tests), Vitest/RTL (65 tests), harnais d'exécution des notebooks \\
     Outillage & Git, venv/uv, MiKTeX (rédaction du rapport), VS Code \\
+    Déploiement & Docker (build multi-étapes), Render (web service), Neon (Postgres managé) \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -216,7 +217,7 @@ $\rho = 0{,}087$ : \textbf{faible}. Deux causes, documentées honnêtement :
 \end{enumerate}
 
 Cette limite est une \textbf{conclusion de projet} : la collecte de données
-longitudinales réelles est la voie d'amélioration, la harnais de validation
+longitudinales réelles est la voie d'amélioration, le harnais de validation
 étant déjà en place pour rejouer l'analyse.
 
 \subsection{Segments observés}
@@ -268,7 +269,8 @@ L'API implémente l'ensemble des endpoints conçus
 
 \begin{itemize}
   \item \textbf{JWT} signés, expiration gérée, \texttt{sub} = identifiant
-        officer ; mots de passe hachés bcrypt ;
+        officer ; mots de passe hachés PBKDF2-HMAC-SHA256 (salage par
+        utilisateur, ~200\,000 itérations) ;
   \item \textbf{RBAC} par dépendances : les routes membres, scores, stats,
         participations et export exigent un officer ; les routes
         d'administration exigent un super-admin ;
@@ -291,15 +293,20 @@ l'export CSV restitue exactement le périmètre filtré via
 
 Le frontend React matérialise les choix de conception
 (section~\ref{sec:conception-ui}) : pages dédiées par ressource, URL
-adressables pour chaque fiche membre (\texttt{/member/\{id\}}), formulaires
-de création et d'édition complets (y compris import de photo de profil et
-de bannière d'événement avec prévisualisation), pointage des présences par
-événement avec recherche et tri par score, radar SVG des cinq vecteurs sur
-la fiche membre, segments d'engagement sur le dashboard, boîte de dialogue
-de confirmation pour les opérations destructrices, et interface
-d'administration pour le super-admin. Les visualisations sont des
-composants SVG écrits sur mesure (courbes, camemberts, histogrammes, radar),
-sans dépendance de charting.
+adressables et non devinables pour chaque fiche membre et événement
+(\texttt{\#/members/\{slug\}} où le slug associe un préfixe d'UUID au nom),
+formulaires de création et d'édition complets (y compris import de photo de
+profil et de bannière d'événement avec prévisualisation), pointage des
+présences par événement avec recherche et tri par score, radar SVG des cinq
+vecteurs sur la fiche membre, segments d'engagement sur le dashboard, boîte
+de dialogue de confirmation stylisée pour les opérations destructrices,
+interface d'administration pour le super-admin, et retours visuels
+systématiques : écran d'accueil animé au démarrage, squelettes de chargement
+thématisés pendant chaque requête (listes, fiches, deep-links) et indicateurs
+d'activité sur les boutons — l'interface ne montre jamais un écran vide
+pendant un appel réseau. Les visualisations sont des composants SVG écrits
+sur mesure (courbes, camemberts, histogrammes, radar), sans dépendance de
+charting.
 
 \section{Captures d'écran de l'application}
 \label{sec:captures}
@@ -351,8 +358,8 @@ du projet.
 \section{Qualité : tests et reproductibilité}
 \label{sec:tests}
 
-La qualité est garantie par une suite de \textbf{540 tests automatisés}
-(480 backend pytest, 60 frontend Vitest/RTL), tous verts, couvrant :
+La qualité est garantie par une suite de \textbf{581 tests automatisés}
+(516 backend pytest, 65 frontend Vitest/RTL), tous verts, couvrant :
 
 \begin{itemize}
   \item le \textbf{barème} : chaque règle, bornes 0--10, inactivité,
@@ -364,7 +371,11 @@ La qualité est garantie par une suite de \textbf{540 tests automatisés}
         filtres combinables, export CSV, agrégats du dashboard, flux
         d'inscription et audit ;
   \item la \textbf{régression} : création de membre avec et sans photo
-        (contrainte de longueur de colonne détectée puis corrigée) ;
+        (contrainte de longueur de colonne détectée puis corrigée),
+        valeurs extrêmes de champs référentiels (année « Graduate » vs
+        colonne trop étroite), traduction des violations de contraintes
+        PostgreSQL en messages compréhensibles (email dupliqué, doublon
+        de participation) ;
   \item l'\textbf{interface} : parcours de connexion, dashboard, CRUD,
         filtres, dialogue de confirmation, absence des éléments retirés.
 \end{itemize}
@@ -372,6 +383,70 @@ La qualité est garantie par une suite de \textbf{540 tests automatisés}
 Les notebooks sont exécutables automatiquement (harnais dédié), et les
 migrations Alembic rendent le schéma reproductible depuis zéro
 (\texttt{--reset} inclut la purge des caches de calcul).
+
+\section{Déploiement en production}
+\label{sec:deploy}
+
+La plateforme est \textbf{déployée et accessible publiquement} en HTTPS,
+sur une pile entièrement gratuite et sans carte bancaire :
+
+\begin{itemize}
+  \item \textbf{Render} (plan gratuit) : un \emph{web service} unique exécute
+        l'image Docker --- un build multi-étapes compile le frontend React
+        dans un stage Node, puis un stage Python copie l'API et le bundle
+        construit ; FastAPI sert donc l'UI et l'API sur la même origine
+        (zéro CORS) ;
+  \item \textbf{Neon} (plan gratuit) : PostgreSQL managé serverless ; la
+        chaîne de connexion (avec \texttt{sslmode=require}) est injectée
+        comme variable d'environnement ;
+  \item \textbf{Amorçage idempotent} : à chaque déploiement,
+        \texttt{python -m src.api.init\_db} crée les tables manquantes,
+        applique les migrations légères de colonnes, aligne les séquences,
+        réduit les images surdimensionnées stockées avant normalisation, et
+        garantit l'existence du super-administrateur initial (identifiants
+        fournis par variables d'environnement, jamais dans le dépôt).
+\end{itemize}
+
+Cette mise en production a révélé une classe de bugs invisible en local :
+tout ce que l'environnement de développement fournissait implicitement
+(fichiers de configuration Tailwind/PostCSS présents dans l'arborescence,
+dépendances installées au fil de l'eau, URL de base de données locale sans
+TLS) devait être explicite dans l'image. Les corrections correspondantes
+figurent dans la table~\ref{tab:difficultes}.
+
+\section{Performance mesurée et optimisations}
+\label{sec:perf}
+
+La performance a été \textbf{mesurée sur le déploiement réel} (sondages
+séquentiels et rafales de 10 requêtes concurrentes), révélant un point
+chaud : la liste des événements répondait en ~3\,s (jusqu'à 15\,s en rafale)
+contre ~1,2\,s pour les autres endpoints. La cause : une bannière de 1,9\,Mo
+stockée en URI de données base64 et expédiée intégralement dans chaque
+réponse JSON, pour un rendu de simple vignette.
+
+Deux optimisations ont été apportées :
+
+\begin{itemize}
+  \item \textbf{Normalisation des images côté serveur} : toute image
+        téléversée (bannière) est redimensionnée à 800\,px et ré-encodée en
+        JPEG qualité 80 avant stockage ; les petits fichiers, les URLs et
+        les entrées non décodables transitent inchangés (les photos de
+        profil conservent leur contrat de round-trip à l'identique, vérifié
+        par tests) ; une passe idempotente d'\texttt{init\_db} réduit les
+        images surdimensionnées déjà stockées ;
+  \item \textbf{Compression gzip} des réponses JSON \texttt{\textgreater{}= 1\,Ko}
+        (middleware Starlette), divisant le poids transporté des listes par
+        un ordre de grandeur.
+\end{itemize}
+
+Côté interface, chaque requête affiche désormais un retour visuel thématisé
+(écran d'accueil, squelettes de listes, loader de page, boutons animés) :
+la latence résiduelle du plan gratuit (démarrage à froid de 30--60\,s après
+inactivité, ~1\,s sur les lectures) est ainsi \emph{perçue} comme réactive.
+La méthodologie de mesure (Lighthouse, k6, profilage React, statistiques
+PostgreSQL) est documentée dans le dépôt
+(\texttt{docs/PERFORMANCE\_TESTING.md}) pour rendre les futures
+régressions reproductibles.
 
 \section{Difficultés rencontrées et solutions}
 \label{sec:difficultes}
@@ -403,6 +478,28 @@ migrations Alembic rendent le schéma reproductible depuis zéro
     Figures sauvegardées en fichier ; corrélation de rang implémentée sans
     SciPy ; harnais d'exécution cellule par cellule \\
     \addlinespace
+    Premier déploiement : module \texttt{jwt} absent de l'image (dépendances
+    incomplètes), CSS Tailwind vide (config PostCSS/Tailwind non copiées
+    dans le build Docker), URL Neon rejetée par asyncpg (\texttt{sslmode}) &
+    Sweep systématique de tous les imports tiers vers les requirements ;
+    copie explicite des fichiers de config dans le stage de build ;
+    normalisation automatique de l'URL (\texttt{sslmode} converti en
+    contexte TLS natif asyncpg) + garde-fou qui échoue tôt sur les
+    identifiants factices \\
+    \addlinespace
+    Échec d'édition membre : erreur 409 générique « violation de contrainte »
+    (cause réelle : email dupliqué invisible pour l'utilisateur) et erreur
+    500 sur la valeur « Graduate » (colonne VARCHAR(5)) &
+    Traduction des codes SQLSTATE PostgreSQL en messages actionnables par
+    contexte (email déjà utilisé, membre déjà inscrit à l'événement...) ;
+    colonne élargie VARCHAR(20) + migration idempotente + test de
+    régression \\
+    \addlinespace
+    Liste des événements 5x plus lente que le reste de l'API (bannière
+    base64 de 1,9\,Mo dans chaque réponse) &
+    Normalisation serveur des images (800\,px JPEG) avant stockage, passe
+    de réduction des données existantes, compression gzip des réponses \\
+    \addlinespace
     Dépendances ML lourdes indisponibles dans l'environnement cible &
     k-means et régression logistique réimplémentés en NumPy pur,
     déterministes et testés \\
@@ -418,8 +515,10 @@ migrations Alembic rendent le schéma reproductible depuis zéro
 
 La réalisation couvre l'intégralité du périmètre MVP du cahier des charges
 et l'extension analytique : pipeline reproductible, score officiel en
-cache, couche vectorielle validée statistiquement, API sécurisée à rôles,
-interface officer complète, et 540 tests verts. Les résultats mesurés
+service, couche vectorielle validée statistiquement, API sécurisée à rôles,
+interface officer complète, 581 tests verts, et une mise en production
+réelle (Render + Neon) avec ses optimisations de performance mesurées.
+Les résultats mesurés
 (sections~\ref{sec:resultats}) montrent que les objectifs d'objectivité,
 de discriminabilité et d'explicabilité du score sont atteints, tout en
 documentant honnêtement la limite du pouvoir prédictif sur données
