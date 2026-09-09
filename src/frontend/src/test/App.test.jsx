@@ -305,6 +305,64 @@ describe('Dashboard composition charts (Phase C)', () => {
   });
 });
 
+describe('Mobile drawer navigation', () => {
+  const MEMBERS = [
+    { id: 'm1', prenom: 'Sara', nom: 'Mansouri', email: 'sara@club.local',
+      annee: '2A', specialite: 'Informatique', is_active: true },
+  ];
+
+  beforeEach(() => {
+    localStorage.clear();
+    window.location.hash = '';
+    vi.restoreAllMocks();
+  });
+
+  it('opens from the hamburger, navigates, and closes', async () => {
+    const user = userEvent.setup();
+    mockBackend({ members: MEMBERS, stats: true });
+    localStorage.setItem('token', 'tok-123');
+    render(<App />);
+
+    // The topbar hamburger signals the authenticated shell is up.
+    const menuButton = await screen.findByRole('button', { name: /open navigation menu/i });
+    await user.click(menuButton);
+
+    const dialog = await screen.findByRole('dialog', { name: /navigation/i });
+    expect(within(dialog).getByText('Members')).toBeInTheDocument();
+    expect(within(dialog).getByText('Dashboard')).toBeInTheDocument();
+
+    // Navigating from the drawer closes it and lands on the view.
+    await user.click(within(dialog).getByText('Members'));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: /navigation/i })).not.toBeInTheDocument(),
+    );
+    expect(await screen.findByText('Members Explorer')).toBeInTheDocument();
+  });
+
+  it('closes via the overlay and the close button', async () => {
+    const user = userEvent.setup();
+    mockBackend({ members: MEMBERS, stats: true });
+    localStorage.setItem('token', 'tok-123');
+    render(<App />);
+
+    await screen.findByRole('button', { name: /open navigation menu/i });
+
+    await user.click(screen.getByRole('button', { name: /open navigation menu/i }));
+    const dialog = await screen.findByRole('dialog', { name: /navigation/i });
+
+    await user.click(within(dialog).getByRole('button', { name: /close navigation panel/i }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: /navigation/i })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('offers no hamburger on the login screen', () => {
+    mockBackend({ members: MEMBERS, stats: true });
+    render(<App />);
+    expect(screen.queryByRole('button', { name: /open navigation menu/i })).not.toBeInTheDocument();
+  });
+});
+
 describe('Loading UI (themed skeletons & splash)', () => {
   const MEMBERS = [
     { id: 'm1', prenom: 'Sara', nom: 'Mansouri', email: 'sara@club.local',

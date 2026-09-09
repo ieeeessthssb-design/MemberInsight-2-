@@ -21,12 +21,12 @@ Field.propTypes = { label: PropTypes.string.isRequired, children: PropTypes.node
 
 export function PageHeader({ title, subtitle, actions }) {
   return (
-    <div className="flex items-center justify-between gap-4 mb-6">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">{title}</h2>
+    <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div className="min-w-0">
+        <h2 className="text-xl font-bold text-slate-900 break-words">{title}</h2>
         {subtitle && <p className="text-xs text-slate-400">{subtitle}</p>}
       </div>
-      {actions && <div className="flex items-center gap-3">{actions}</div>}
+      {actions && <div className="flex items-center gap-3 flex-wrap">{actions}</div>}
     </div>
   );
 }
@@ -111,7 +111,7 @@ export function AddMemberPage({ onSave, onCancel, specialties = [], skills = [] 
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="First name">
             <input name="prenom" required className={inputCls} placeholder="Sara" />
           </Field>
@@ -122,7 +122,7 @@ export function AddMemberPage({ onSave, onCancel, specialties = [], skills = [] 
         <Field label="Email">
           <input name="email" type="email" required className={inputCls} placeholder="sara@ieee.org" />
         </Field>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Year">
             <select name="annee" className={inputCls} defaultValue="1A">
               {ANNEES.map((a) => <option key={a} value={a}>{a}</option>)}
@@ -435,7 +435,7 @@ export function EventDetailPage({ event, participants, allMembers, onAddParticip
       />
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 bg-white border border-slate-200 rounded-xl p-1 w-fit">
+      <div className="flex gap-1 mb-6 bg-white border border-slate-200 rounded-xl p-1 w-fit max-w-full overflow-x-auto">
         {['info', 'attendees'].map((t) => (
           <button
             key={t}
@@ -484,7 +484,7 @@ export function EventDetailPage({ event, participants, allMembers, onAddParticip
           <Field label="Title">
             <input name="titre" required defaultValue={event.titre} className={inputCls} />
           </Field>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Date">
               <input name="date" type="date" required defaultValue={event.date} className={inputCls} />
             </Field>
@@ -827,7 +827,7 @@ export function MemberDetailPage({ profile, skills, recommendations, onSaveInfo,
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 bg-white border border-slate-200 rounded-xl p-1 w-fit">
+      <div className="flex gap-1 mb-6 bg-white border border-slate-200 rounded-xl p-1 w-fit max-w-full overflow-x-auto">
         {[
           ['info', 'Information'],
           ['skills', `Skills (${profile.skills.length})`],
@@ -861,7 +861,7 @@ export function MemberDetailPage({ profile, skills, recommendations, onSaveInfo,
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="First name">
               <input name="prenom" required defaultValue={profile.prenom} className={inputCls} />
             </Field>
@@ -872,7 +872,7 @@ export function MemberDetailPage({ profile, skills, recommendations, onSaveInfo,
           <Field label="Email">
             <input name="email" type="email" required defaultValue={profile.email} className={inputCls} />
           </Field>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Year">
               <select name="annee" className={inputCls} defaultValue={profile.annee}>
                 {ANNEES.map((a) => <option key={a} value={a}>{a}</option>)}
@@ -958,7 +958,7 @@ export function MemberDetailPage({ profile, skills, recommendations, onSaveInfo,
             <Field label="Name">
               <input name="nom" required className={inputCls} placeholder="IEEE Cloud Computing" />
             </Field>
-            <div className="grid grid-cols-2 gap-3 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
               <Field label="Obtained on">
                 <input name="date_obtention" type="date" required className={inputCls} />
               </Field>
