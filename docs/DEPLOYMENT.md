@@ -136,6 +136,7 @@ Notes:
 |---|---|
 | Build fails at `npm run build` | Push the latest `src/frontend` (the dist build runs *inside* the image — no local build needed) |
 | App live but `/api/v1/health` 502 | Service crashed on boot — check **Logs** tab; most common: bad `DATABASE_URL` (must be `postgresql+asyncpg://...` with `?sslmode=require`) |
+| `password authentication failed for user 'user'` | `DATABASE_URL` still contains the documentation placeholders (`user:PASSWORD@`). Copy the **real** connection string from the Neon Dashboard → Connection Details; `init_db` now fails fast with a clear message for this case |
 | "Too many connections" | Use the Neon **pooled** host (or direct host for the seeder) |
 | First load takes ~1 min | Normal free-tier cold start |
 | Tables missing at runtime | `init_db` runs on boot; check Logs for its output — it prints per-step OK lines |
