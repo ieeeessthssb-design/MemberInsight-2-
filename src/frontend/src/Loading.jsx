@@ -117,11 +117,11 @@ export function DashboardSkeleton() {
         </div>
         <Skeleton className="h-10 w-28 rounded-2xl" />
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 max-w-2xl lg:max-w-5xl">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
-            <SkeletonLine w="w-24" />
-            <Skeleton className="h-8 w-16" />
+          <div key={i} className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
+            <Skeleton className="h-8 w-8 rounded-lg" />
+            <SkeletonLine w="w-14" />
             <SkeletonLine w="w-20" />
           </div>
         ))}
