@@ -5,11 +5,22 @@ import { DashboardSkeleton, MembersSkeleton, EventsSkeleton, PageLoader, Loading
 function SignalSplash() {
   return <SignalLoader size={72} label="Preparing your workspace" />;
 }
+
+/** Compact dashboard KPI tile: icon, value, label and a small live caption. */
+function KpiCard({ icon, iconClass, value, label, caption, captionClass = 'text-slate-400' }) {
+  return (
+    <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm min-w-0">
+      <div className={`inline-flex p-2 rounded-lg mb-2 ${iconClass}`}>{icon}</div>
+      <p className="text-2xl font-bold text-slate-900 leading-none truncate">{value}</p>
+      <p className="text-[11px] font-semibold text-slate-500 mt-1.5 truncate">{label}</p>
+      <p className={`text-[10px] mt-0.5 truncate ${captionClass}`}>{caption}</p>
+    </div>
+  );
+}
 import { 
   LayoutDashboard, 
   Users, 
   TrendingUp, 
-  ArrowUpRight,
   Activity,
   AlertTriangle,
   Award,
@@ -278,7 +289,14 @@ export default function App() {
 
   // ── Dedicated pages routing (member/event detail + create pages) ──
   const [page, setPage] = useState(null); // null | {name:'addMember'} | {name:'addEvent'} | {name:'eventDetail', eventId, slug} | {name:'memberDetail', memberId, slug}
-  const [hashRoute, setHashRoute] = useState(() => window.location.hash || '#/dashboard');
+  const [hashRoute, setHashRoute] = useState(() => {
+    // Normalize on first paint: unknown/missing sections land on '#/dashboard'
+    // so the URL is always a real, shareable route (never bare '/').
+    const h = window.location.hash || '#/dashboard';
+    const section = h.replace(/^#\/?/, '').split('/')[0] || 'dashboard';
+    const known = ['dashboard', 'members', 'engagement', 'events', 'registrations', 'audit', 'predefined'];
+    return known.includes(section) ? h : '#/dashboard';
+  });
   const [eventDetailInfo, setEventDetailInfo] = useState(null); // event object for the detail page (deep links can't rely on the cache)
   const [eventsCache, setEventsCache] = useState([]); // events list for Events view
   const [skillsCache, setSkillsCache] = useState([]); // all skills for the member-detail picker
@@ -314,6 +332,9 @@ export default function App() {
   // #/events, #/events/<slug>, #/events/new, #/dashboard, #/engagement), so the
   // sidebar works from anywhere, refresh keeps your place and back/forward work.
   useEffect(() => {
+    // One-time normalization: a bare visit to '/' gets a real hash route,
+    // so refresh / back / share always behave from the very first paint.
+    if (!window.location.hash || window.location.hash === '#') window.location.hash = '#/dashboard';
     const onHashChange = () => setHashRoute(window.location.hash || '#/dashboard');
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -763,6 +784,11 @@ export default function App() {
       if (!res.ok) throw new Error(data.detail || 'Login failed');
       localStorage.setItem('token', data.access_token);
       setToken(data.access_token);
+      // Land on a canonical URL after sign-in (back button + refresh then work).
+      if (!window.location.hash || window.location.hash === '#') {
+        window.location.hash = '#/dashboard';
+      }
+      setHashRoute(window.location.hash || '#/dashboard');
     } catch (err) {
       setLoginError(err.message);
     } finally {
@@ -775,6 +801,9 @@ export default function App() {
       await fetch('/api/v1/auth/logout', { method: 'POST', headers: authHeaders(token) });
     } catch { /* offline — still drop the token locally */ }
     localStorage.removeItem('token');
+    // Reset the URL too, so a stale member/event hash isn't restored on re-login.
+    window.location.hash = '#/dashboard';
+    setHashRoute('#/dashboard');
     setToken(null);
     setOfficer(null);
     setMembers(MOCK_MEMBERS);
@@ -867,6 +896,9 @@ export default function App() {
     { month: 'Apr', active: 95, score: 7.3 },
     { month: 'May', active: 94, score: 7.2 },
   ];
+
+  // Score-band axis shared by the distribution chart (label -> count via `dist`).
+  const SCORE_BANDS = ['0-2', '2-4', '4-5', '5-6', '6-7', '7-8', '8-9', '9-10'];
 
   // تصفية الأعضاء (فلتر واحد لكل نوع)
   // ── Officer login screen (no valid token yet) ──────────────
@@ -971,6 +1003,17 @@ export default function App() {
 
   // ── Dashboard values derived from /api/v1/stats/dashboard ──
   const k = stats ? stats.kpis : null;
+
+  // Real KPI captions derived from the same payload (no fake percentages).
+  const pctActive = k && k.total_members ? Math.round((k.active_members / k.total_members) * 100) : null;
+  const pctRisk = k && k.total_members ? Math.round((k.at_risk_members / k.total_members) * 100) : null;
+  let membersThisMonth = null;
+  if (stats && Array.isArray(stats.member_growth) && stats.member_growth.length >= 2) {
+    membersThisMonth = stats.member_growth[stats.member_growth.length - 1].count
+      - stats.member_growth[stats.member_growth.length - 2].count;
+  }
+  const todayLabel = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+
   const dist = stats
     ? Object.fromEntries(stats.score_distribution.map((b) => [b.label, b.count]))
     : null;
@@ -1307,49 +1350,52 @@ export default function App() {
           /* DASHBOARD VIEW */
           (stats || apiStatus === 'offline') ? (
           <div className="p-4 sm:p-8 space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-bold text-slate-900">Dashboard</h2>
-                <p className="text-xs text-slate-400">Aug 5, 2026</p>
+                <p className="text-xs text-slate-400">{todayLabel} · branch overview</p>
               </div>
+              {isLive && (
+                <button
+                  onClick={() => goTo('#/members/new')}
+                  className="flex items-center gap-1.5 text-xs font-semibold bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 transition-colors"
+                >
+                  <Plus size={14} /> Add Member
+                </button>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl"><Users size={20} /></div>
-                  <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg flex items-center gap-1">+5.8% <ArrowUpRight size={12} /></span>
-                </div>
-                <h3 className="text-3xl font-bold text-slate-900">{k ? k.total_members : 108}</h3>
-                <p className="text-xs text-slate-400 mt-1">Total Members</p>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl"><Activity size={20} /></div>
-                  <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg flex items-center gap-1">+13.2% <ArrowUpRight size={12} /></span>
-                </div>
-                <h3 className="text-3xl font-bold text-slate-900">{k ? k.active_members : 100}</h3>
-                <p className="text-xs text-slate-400 mt-1">Active Members</p>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl"><TrendingUp size={20} /></div>
-                  <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg flex items-center gap-1">+0.4 <ArrowUpRight size={12} /></span>
-                </div>
-                <h3 className="text-3xl font-bold text-slate-900">{k && k.avg_engagement != null ? k.avg_engagement : 7.0}</h3>
-                <p className="text-xs text-slate-400 mt-1">Avg Engagement</p>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="p-2.5 bg-red-50 text-red-600 rounded-xl"><AlertTriangle size={20} /></div>
-                  <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded-lg">-2</span>
-                </div>
-                <h3 className="text-3xl font-bold text-slate-900">{k ? k.at_risk_members : 14}</h3>
-                <p className="text-xs text-slate-400 mt-1">At-Risk Members</p>
-              </div>
+            {/* KPI tiles — compact 2×2 grid (4-across on wide screens) */}
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 xl:gap-4 max-w-2xl xl:max-w-5xl">
+              <KpiCard
+                icon={<Users size={16} />}
+                iconClass="bg-blue-50 text-blue-600"
+                value={k ? k.total_members : 108}
+                label="Total Members"
+                caption={membersThisMonth == null ? 'All time' : `${membersThisMonth >= 0 ? '+' : ''}${membersThisMonth} this month`}
+              />
+              <KpiCard
+                icon={<Activity size={16} />}
+                iconClass="bg-emerald-50 text-emerald-600"
+                value={k ? k.active_members : 100}
+                label="Active Members"
+                caption={pctActive != null ? `${pctActive}% of branch` : '—'}
+              />
+              <KpiCard
+                icon={<TrendingUp size={16} />}
+                iconClass="bg-indigo-50 text-indigo-600"
+                value={k && k.avg_engagement != null ? k.avg_engagement : 7.0}
+                label="Avg Engagement"
+                caption="score / 10"
+              />
+              <KpiCard
+                icon={<AlertTriangle size={16} />}
+                iconClass="bg-red-50 text-red-600"
+                value={k ? k.at_risk_members : 14}
+                label="At-Risk Members"
+                caption={pctRisk != null ? `${pctRisk}% of branch` : '—'}
+                captionClass="text-red-500"
+              />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -1374,8 +1420,17 @@ export default function App() {
                 <h3 className="font-bold text-slate-900 text-sm">Engagement</h3>
                 <p className="text-xs text-slate-400">Score distribution</p>
                 <div className="flex items-center justify-center py-4">
-                  <div className="w-32 h-32 rounded-full border-8 border-blue-600 border-t-emerald-500 border-r-amber-500 border-b-red-500 flex items-center justify-center">
-                    <span className="text-xs font-bold text-slate-600">Distribution</span>
+                  {/* conic-gradient ring colored per score band (static stops). */}
+                  <div
+                    className="w-32 h-32 rounded-full flex items-center justify-center"
+                    style={{
+                      background: `conic-gradient(#10b981 0% ${excellentPct ?? 22}%, #2563eb ${(excellentPct ?? 22)}% ${(excellentPct ?? 22) + (goodPct ?? 38)}%, #f59e0b ${(excellentPct ?? 22) + (goodPct ?? 38)}% ${(excellentPct ?? 22) + (goodPct ?? 38) + (averagePct ?? 28)}%, #ef4444 0)`,
+                    }}
+                  >
+                    <div className="w-24 h-24 bg-white rounded-full flex flex-col items-center justify-center">
+                      <span className="text-lg font-bold text-slate-900 leading-none">{excellentPct != null ? `${excellentPct}%` : '22%'}</span>
+                      <span className="text-[9px] text-slate-400 font-semibold uppercase tracking-wide">excellent</span>
+                    </div>
                   </div>
                 </div>
                 <div className="space-y-1.5 text-xs">
@@ -1598,7 +1653,7 @@ export default function App() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex-1 min-w-[140px]">
                   <h2 className="text-xl font-bold text-slate-900">Members Explorer</h2>
-                  <p className="text-xs text-slate-400">Aug 5, 2026</p>
+                  <p className="text-xs text-slate-400">{members.length} members · updated {todayLabel}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <input
@@ -1738,42 +1793,44 @@ export default function App() {
 
           /* ENGAGEMENT VIEW (مع الـ Trend المتحرك، والـ Heatmap، والـ Leaderboard) */
           <div className="p-4 sm:p-8 space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-bold text-slate-900">Engagement Analytics</h2>
-                <p className="text-xs text-slate-400">Aug 5, 2026</p>
+                <p className="text-xs text-slate-400">{todayLabel} · score dynamics</p>
               </div>
             </div>
 
-            {/* Engagement Top 4 Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl w-fit mb-3"><TrendingUp size={20} /></div>
-                <h3 className="text-3xl font-bold text-slate-900">7.0</h3>
-                <p className="text-xs font-semibold text-slate-800 mt-1">Average Score</p>
-                <p className="text-[11px] text-slate-400">All members</p>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl w-fit mb-3"><Award size={20} /></div>
-                <h3 className="text-3xl font-bold text-slate-900">7.9</h3>
-                <p className="text-xs font-semibold text-slate-800 mt-1">Median Score</p>
-                <p className="text-[11px] text-slate-400">50th percentile</p>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl w-fit mb-3"><Users size={20} /></div>
-                <h3 className="text-3xl font-bold text-slate-900">3</h3>
-                <p className="text-xs font-semibold text-slate-800 mt-1">Top Members</p>
-                <p className="text-[11px] text-slate-400">Score ≥ 8.0</p>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="p-2.5 bg-red-50 text-red-600 rounded-xl w-fit mb-3"><AlertTriangle size={20} /></div>
-                <h3 className="text-3xl font-bold text-slate-900">1</h3>
-                <p className="text-xs font-semibold text-slate-800 mt-1">Inactive Members</p>
-                <p className="text-[11px] text-slate-400">Need follow-up</p>
-              </div>
+            {/* Engagement Top 4 Cards — same compact 2×2 style as the dashboard */}
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 xl:gap-4 max-w-2xl xl:max-w-5xl">
+              <KpiCard
+                icon={<TrendingUp size={16} />}
+                iconClass="bg-blue-50 text-blue-600"
+                value={k && k.avg_engagement != null ? k.avg_engagement : 7.0}
+                label="Average Score"
+                caption="all members"
+              />
+              <KpiCard
+                icon={<Award size={16} />}
+                iconClass="bg-blue-50 text-blue-600"
+                value={dist && dist['8-10'] != null ? dist['8-10'] : 3}
+                label="Excellent Members"
+                caption="score 8–10"
+              />
+              <KpiCard
+                icon={<Users size={16} />}
+                iconClass="bg-emerald-50 text-emerald-600"
+                value={k ? k.active_members : 100}
+                label="Active Members"
+                caption={pctActive != null ? `${pctActive}% of branch` : '—'}
+              />
+              <KpiCard
+                icon={<AlertTriangle size={16} />}
+                iconClass="bg-red-50 text-red-600"
+                value={k ? k.at_risk_members : 14}
+                label="At-Risk Members"
+                caption="need follow-up"
+                captionClass="text-red-500"
+              />
             </div>
 
             {/* Monthly Activity Trend & Score Distribution */}
@@ -1825,14 +1882,19 @@ export default function App() {
                   <p className="text-xs text-slate-400">Number of members by score range</p>
                 </div>
                 <div className="h-56 flex items-end justify-between gap-2 pt-6 px-2 border-b border-slate-100">
-                  {[2, 4, 11, 16, 22, 26, 12, 4].map((val, idx) => (
-                    <div key={idx} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
-                      <div 
-                        className="w-full bg-blue-600 rounded-t-lg transition-all hover:bg-blue-700" 
-                        style={{ height: `${val * 6.5}%` }}
-                      ></div>
-                    </div>
-                  ))}
+                  {SCORE_BANDS.map((band) => {
+                    const val = dist ? (dist[band] || 0) : null;
+                    const maxVal = dist ? Math.max(...SCORE_BANDS.map((b) => dist[b] || 0), 1) : 26;
+                    return (
+                      <div key={band} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                        {val != null && <span className="text-[10px] font-bold text-slate-500">{val}</span>}
+                        <div
+                          className={`w-full rounded-t-lg transition-all ${val === 0 ? 'bg-slate-100' : 'bg-blue-600 hover:bg-blue-700'}`}
+                          style={{ height: val != null ? `${Math.max((val / maxVal) * 100, 2)}%` : `${[8, 15, 42, 62, 85, 100, 46, 15][SCORE_BANDS.indexOf(band)]}%` }}
+                        ></div>
+                      </div>
+                    );
+                  })}
                 </div>
                 <div className="flex justify-between text-[10px] text-slate-400">
                   <span>0-2</span><span>2-4</span><span>4-5</span><span>5-6</span><span>6-7</span><span>7-8</span><span>8-9</span><span>9-10</span>

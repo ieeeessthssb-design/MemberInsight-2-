@@ -1203,11 +1203,11 @@ describe('Member detail page (Phase D pages)', () => {
       await user.click(screen.getByRole('button', { name: /engagement/i }));
 
       expect(await screen.findByText(/engagement analytics/i)).toBeInTheDocument();
-      // Top 4 KPI cards.
+      // Top 4 KPI cards (now real-data: excellent band + active/at-risk counts).
       expect(screen.getByText(/average score/i)).toBeInTheDocument();
-      expect(screen.getByText(/median score/i)).toBeInTheDocument();
-      expect(screen.getByText(/top members/i)).toBeInTheDocument();
-      expect(screen.getByText(/inactive members/i)).toBeInTheDocument();
+      expect(screen.getByText(/excellent members/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/active members/i).length).toBeGreaterThan(0);
+      expect(screen.getByText(/at-risk members/i)).toBeInTheDocument();
       // Charts.
       expect(screen.getByText(/monthly activity trend/i)).toBeInTheDocument();
       expect(screen.getByText(/score distribution/i)).toBeInTheDocument();
