@@ -33,7 +33,7 @@ technologies mobilisés, par domaine :
     Base de données & PostgreSQL (données + cache de calcul), seed reproductible \\
     Sécurité & JWT (RFC 7519), PBKDF2-HMAC-SHA256 (hashlib), RBAC à trois niveaux de rôles \\
     Frontend & React 18, Vite, Tailwind CSS, graphiques SVG sur mesure, Vitest + Testing Library \\
-    Tests & pytest (516 tests), Vitest/RTL (65 tests), harnais d'exécution des notebooks \\
+    Tests & pytest (521 tests), Vitest/RTL (69 tests), harnais d'exécution des notebooks \\
     Outillage & Git, venv/uv, MiKTeX (rédaction du rapport), VS Code \\
     Déploiement & Docker (build multi-étapes), Render (web service), Neon (Postgres managé) \\
     \bottomrule
@@ -335,55 +335,39 @@ directs fonctionnent de bout en bout.
 \section{Captures d'écran de l'application}
 \label{sec:captures}
 
-Cette section est volontairement laissée ouverte : insérez ici les
-captures d'écran prises depuis l'application en conditions réelles. Les
-emplacements suivants correspondent aux parcours les plus démonstratifs
-du projet.
+Les captures suivantes sont prises depuis l'application déployée en
+production (section~\ref{sec:deploy}).
 
 \begin{figure}[H]
   \centering
-  \fcolorbox{ieeeblue!40}{ieeeblue!4}{%
-    \begin{minipage}[c][7cm][c]{0.88\textwidth}
-      \centering
-      {\color{ieeeblue}\Large \textbf{Capture d'écran}}\\[0.4cm]
-      {\small \textit{Insérer ici la capture du tableau de bord\\
-        (KPIs, évolution, répartitions, segments d'engagement).}}
-    \end{minipage}}
-  \caption{Tableau de bord principal --- indicateurs clés et graphiques.}
+  \includegraphics[width=0.95\textwidth]{figures/main_dashboard.png}
+  \caption{Tableau de bord principal --- tuiles d'indicateurs en grille
+  2$\times$2 alimentées par les données réelles, évolution du score moyen,
+  répartition par tranche et segments d'engagement (k-means).}
   \label{fig:capture-dashboard}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \fcolorbox{ieeeblue!40}{ieeeblue!4}{%
-    \begin{minipage}[c][7cm][c]{0.88\textwidth}
-      \centering
-      {\color{ieeeblue}\Large \textbf{Capture d'écran}}\\[0.4cm]
-      {\small \textit{Insérer ici la capture de la fiche membre\\
-        (radar des cinq vecteurs, badge de segment, risque d'attrition).}}
-    \end{minipage}}
-  \caption{Fiche membre --- analyse vectorielle de l'engagement.}
+  \includegraphics[width=0.95\textwidth]{figures/member.png}
+  \caption{Fiche membre --- radar des cinq vecteurs d'engagement, badge de
+  segment, risque d'attrition, compétences et certifications.}
   \label{fig:capture-membre}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \fcolorbox{ieeeblue!40}{ieeeblue!4}{%
-    \begin{minipage}[c][7cm][c]{0.88\textwidth}
-      \centering
-      {\color{ieeeblue}\Large \textbf{Capture d'écran}}\\[0.4cm]
-      {\small \textit{Insérer ici la capture de la gestion des événements\\
-        (liste, pointage des présences, bannière).}}
-    \end{minipage}}
-  \caption{Gestion des événements --- pointage des présences.}
+  \includegraphics[width=0.95\textwidth]{figures/event.png}
+  \caption{Gestion des événements --- liste avec bannières et pointage des
+  présences par recherche et tri par score d'engagement.}
   \label{fig:capture-events}
 \end{figure}
 
 \section{Qualité : tests et reproductibilité}
 \label{sec:tests}
 
-La qualité est garantie par une suite de \textbf{581 tests automatisés}
-(516 backend pytest, 65 frontend Vitest/RTL), tous verts, couvrant :
+La qualité est garantie par une suite de \textbf{590 tests automatisés}
+(521 backend pytest, 69 frontend Vitest/RTL), tous verts, couvrant :
 
 \begin{itemize}
   \item le \textbf{barème} : chaque règle, bornes 0--10, inactivité,
@@ -542,7 +526,7 @@ régressions reproductibles.
 La réalisation couvre l'intégralité du périmètre MVP du cahier des charges
 et l'extension analytique : pipeline reproductible, score officiel en
 service, couche vectorielle validée statistiquement, API sécurisée à rôles,
-interface officer complète, 581 tests verts, et une mise en production
+interface officer complète, 590 tests verts, et une mise en production
 réelle (Render + Neon) avec ses optimisations de performance mesurées.
 Les résultats mesurés
 (sections~\ref{sec:resultats}) montrent que les objectifs d'objectivité,
