@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { DashboardSkeleton, MembersSkeleton, EventsSkeleton, PageLoader, LoadingDots, SignalLoader } from './Loading.jsx';
 
@@ -30,6 +30,7 @@ import {
   Trash2,
   UserPlus,
   ScrollText,
+  SlidersHorizontal,
   Database,
   Menu,
   X
@@ -270,6 +271,10 @@ export default function App() {
   // Mobile navigation: off-canvas drawer (< md) opened by the topbar hamburger.
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = () => setDrawerOpen(false);
+  // Members page: on <md the filter pane collapses into an on-demand dropdown
+  // toggled from the header, freeing the whole screen for the member grid.
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const membersListRef = useRef(null); // scroll host for the members grid
 
   // ── Officer authentication (JWT) ────────────────────────────
   const [token, setToken] = useState(() => localStorage.getItem('token'));
@@ -1000,6 +1005,7 @@ export default function App() {
     setSearchQuery('');
     if (isLive && token) applyFilters(token);
   };
+  const activeFilterCount = (selectedYear ? 1 : 0) + (selectedStatus ? 1 : 0) + (selectedCommittee ? 1 : 0);
 
   // ── Dashboard values derived from /api/v1/stats/dashboard ──
   const k = stats ? stats.kpis : null;
@@ -1585,7 +1591,7 @@ export default function App() {
 
           /* MEMBERS VIEW */
           <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
-            <div className="w-full md:w-64 shrink-0 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 sm:p-6 overflow-y-auto max-h-64 md:max-h-none space-y-6">
+            <div className={`${mobileFiltersOpen ? 'block' : 'hidden'} md:block w-full md:w-64 shrink-0 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 sm:p-6 overflow-y-auto max-h-[60vh] md:max-h-none space-y-6`}>
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-slate-900 text-sm">Filters</h3>
                 {(selectedYear || selectedStatus || selectedCommittee) && (
@@ -1603,6 +1609,7 @@ export default function App() {
                         const next = selectedYear === yr ? null : yr;
                         setSelectedYear(next);
                         if (isLive && token) applyFilters(token, { year: next });
+                        setMobileFiltersOpen(false); // pick & collapse (no-op on desktop)
                       }}
                       className={`w-full text-left px-3 py-1.5 rounded-xl font-medium transition-colors ${selectedYear === yr ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
                     >
@@ -1622,6 +1629,7 @@ export default function App() {
                         const next = selectedStatus === st ? null : st;
                         setSelectedStatus(next);
                         if (isLive && token) applyFilters(token, { status: next });
+                        setMobileFiltersOpen(false);
                       }}
                       className={`w-full text-left px-3 py-1.5 rounded-xl font-medium transition-colors ${selectedStatus === st ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
                     >
@@ -1638,7 +1646,7 @@ export default function App() {
                   {['Software', 'Hardware', 'Media', 'Outreach', 'Events', 'Research'].map((com) => (
                     <button
                       key={com}
-                      onClick={() => setSelectedCommittee(selectedCommittee === com ? null : com)}
+                      onClick={() => { setSelectedCommittee(selectedCommittee === com ? null : com); setMobileFiltersOpen(false); }}
                       className={`w-full text-left px-3 py-1.5 rounded-xl font-medium transition-colors ${selectedCommittee === com ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
                     >
                       {com}
@@ -1649,13 +1657,36 @@ export default function App() {
               )}
             </div>
 
-            <div className="flex-1 p-4 sm:p-8 overflow-y-auto bg-slate-50 space-y-6">
+            <div ref={membersListRef} className="flex-1 p-4 sm:p-8 overflow-y-auto bg-slate-50 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex-1 min-w-[140px]">
                   <h2 className="text-xl font-bold text-slate-900">Members Explorer</h2>
                   <p className="text-xs text-slate-400">{members.length} members · updated {todayLabel}</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                  {/* Mobile-only Filters trigger: opens the filter pane as a dropdown. */}
+                  <button
+                    onClick={() => {
+                      const next = !mobileFiltersOpen;
+                      setMobileFiltersOpen(next);
+                      // Opening while scrolled down would hide the dropdown above
+                      // the viewport — bring the list back to the top.
+                      // (Guarded: jsdom and older engines lack Element.scrollTo.)
+                      const list = membersListRef.current;
+                      if (next && list && typeof list.scrollTo === 'function') {
+                        requestAnimationFrame(() => list.scrollTo({ top: 0, behavior: 'smooth' }));
+                      }
+                    }}
+                    aria-expanded={mobileFiltersOpen}
+                    className="md:hidden flex items-center gap-1.5 text-xs font-semibold border border-slate-200 bg-white text-slate-700 px-3 py-1.5 rounded-xl hover:bg-slate-50 transition-colors"
+                  >
+                    <SlidersHorizontal size={14} /> Filters
+                    {activeFilterCount > 0 && (
+                      <span className="min-w-4 h-4 px-1 bg-blue-600 text-white rounded-full text-[10px] font-bold flex items-center justify-center">
+                        {activeFilterCount}
+                      </span>
+                    )}
+                  </button>
                   <input
                     type="text"
                     placeholder="Search name or email…"
@@ -1675,7 +1706,7 @@ export default function App() {
                         setMembers(filtered);
                       }
                     }}
-                    className="w-48 px-3 py-1.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400"
+                    className="w-36 min-w-0 flex-1 sm:flex-none sm:w-48 px-3 py-1.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400"
                   />
                   {isLive && (
                     <button
@@ -1688,7 +1719,7 @@ export default function App() {
                   {isLive && (
                     <button
                       onClick={() => goTo('#/events/new')}
-                      className="flex items-center gap-1 text-xs bg-white text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl font-semibold hover:bg-slate-50 transition-colors"
+                      className="hidden sm:inline-flex items-center gap-1 text-xs bg-white text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl font-semibold hover:bg-slate-50 transition-colors"
                     >
                       <Plus size={14} /> Add Event
                     </button>
@@ -1714,7 +1745,7 @@ export default function App() {
                           })
                           .catch(() => { /* export failed — ignore */ });
                       }}
-                      className="text-xs bg-white text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl font-semibold hover:bg-slate-50 transition-colors"
+                      className="hidden sm:inline-flex text-xs bg-white text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl font-semibold hover:bg-slate-50 transition-colors"
                     >
                       Export CSV
                     </button>

@@ -1139,6 +1139,29 @@ describe('Member detail page (Phase D pages)', () => {
       expect(screen.getByText('2nd')).not.toHaveClass('bg-blue-600');
       expect(screen.getByText('Active')).not.toHaveClass('bg-blue-600');
     });
+
+    it('mobile filters dropdown: toggle, auto-collapse and active count badge', async () => {
+      vi.stubGlobal('fetch', mockBackend({ members: MOCK_MEMBERS }));
+      render(<App />);
+      const user = userEvent.setup();
+      await login(user);
+      await gotoMembersView(user);
+
+      const filtersBtn = screen.getByRole('button', { name: /filters/i });
+      // Closed by default: the filter pane starts collapsed on mobile.
+      expect(filtersBtn).toHaveAttribute('aria-expanded', 'false');
+      expect(filtersBtn).not.toHaveTextContent(/^\s*Filters\s*\d/);
+
+      // Open the dropdown.
+      await user.click(filtersBtn);
+      expect(screen.getByRole('button', { name: /filters/i })).toHaveAttribute('aria-expanded', 'true');
+
+      // Picking a year collapses the pane and badges the active filter count.
+      await user.click(screen.getByText('2nd'));
+      const btn = screen.getByRole('button', { name: /filters/i });
+      expect(btn).toHaveAttribute('aria-expanded', 'false');
+      expect(btn).toHaveTextContent('1');
+    });
   });
 
   describe('Profile drawer — open/close, overlay, keyboard, offline', () => {
