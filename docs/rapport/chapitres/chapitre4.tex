@@ -308,6 +308,30 @@ pendant un appel réseau. Les visualisations sont des composants SVG écrits
 sur mesure (courbes, camemberts, histogrammes, radar), sans dépendance de
 charting.
 
+\subsection{Design responsive et expérience mobile}
+\label{sec:responsive}
+
+L'interface est entièrement \textbf{responsive} : sous la largeur tablette,
+la barre latérale se replie dans un \emph{drawer} coulissant (mêmes liens,
+fermeture par navigation, overlay ou bouton dédié) ; le panneau de filtres de
+l'explorateur de membres devient une liste déroulante à la demande (compteur
+de filtres actifs, fermeture automatique après application) pour laisser
+toute la place à la liste ; les grilles de cartes KPI, formulaires et
+en-têtes adoptent des paliers 1/2/4 colonnes, et les tableaux larges
+défilent horizontalement.
+
+Le tableau de bord a été refondu dans la même passe : les quatre tuiles
+d'indicateurs s'affichent en grille 2$\times$2 compacte à taille plafonnée,
+alimentées exclusivement par les données réelles de l'API (les badges
+statiques de démonstration ont été remplacés par des valeurs calculées :
+croissance mensuelle réelle, part des membres actifs, date du jour) ; le
+graphique de répartition par tranche et l'anneau de distribution reflètent
+désormais les comptes réels. Enfin, \emph{chaque vue principale est
+adressable par URL} (\texttt{\#/dashboard}, \texttt{\#/members},
+\texttt{\#/events}\ldots) avec normalisation de l'URL à l'arrivée et à la
+connexion : navigation avant/arrière du navigateur, rechargement et liens
+directs fonctionnent de bout en bout.
+
 \section{Captures d'écran de l'application}
 \label{sec:captures}
 
@@ -377,7 +401,9 @@ La qualité est garantie par une suite de \textbf{581 tests automatisés}
         PostgreSQL en messages compréhensibles (email dupliqué, doublon
         de participation) ;
   \item l'\textbf{interface} : parcours de connexion, dashboard, CRUD,
-        filtres, dialogue de confirmation, absence des éléments retirés.
+        filtres, dialogue de confirmation, navigation mobile (drawer,
+        filtres déroulants, tuiles KPI 2$\times$2), absence des éléments
+        retirés.
 \end{itemize}
 
 Les notebooks sont exécutables automatiquement (harnais dédié), et les
