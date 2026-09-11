@@ -22,6 +22,7 @@ import src.api.models  # noqa: F401 — populates Base.metadata
 from src.api.models import Event, Officer
 from src.api.security import hash_password
 from src.api.services.images import shrink_data_uri
+from src.api.services.vector_cache import populate_vector_cache_if_empty
 
 # Placeholders used in docs/DEPLOYMENT.md examples and render.yaml comments.
 _PLACEHOLDER_PATTERNS = (
@@ -108,6 +109,18 @@ async def init_db() -> None:
             print(f"[init_db] super admin created: {settings.OFFICER_EMAIL}")
         else:
             print(f"[init_db] super admin already exists: {settings.OFFICER_EMAIL}")
+
+    # 4. Populate the v2 engagement-vector cache when empty. Member
+    #    profiles read their radar / segment / attrition widgets from this
+    #    table; without this step a fresh deployment shows them for no
+    #    member until an admin triggers a manual recompute.
+    async with async_session_factory() as session:
+        populated = await populate_vector_cache_if_empty(session)
+        if populated:
+            await session.commit()
+            print("[init_db] engagement vector cache populated")
+        else:
+            print("[init_db] engagement vector cache already populated")
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ are now downscaled server-side before storage.
 """
 import base64
 import io
+import os
 
 import pytest
 from PIL import Image
@@ -16,10 +17,10 @@ from src.api.services.images import MAX_BANNER_WIDTH, shrink_data_uri
 
 def _png_data_uri(width: int, height: int, quality_source: str = "PNG") -> str:
     """Build a realistic in-memory image and return it as a data URI."""
-    img = Image.new("RGB", (width, height))
-    # Pseudo-noise so JPEG compression can't collapse it to a few KB.
-    img.putdata([(x % 255, (x * 7) % 255, (x * 13) % 255)
-                 for x in range(width * height)])
+    # Raw random bytes = incompressible noise (JPEG/PNG can't collapse it),
+    # allocated as a single buffer instead of width*height Python tuples
+    # (the tuple approach OOM'd the test runner on memory-tight machines).
+    img = Image.frombytes("RGB", (width, height), os.urandom(width * height * 3))
     buf = io.BytesIO()
     img.save(buf, format=quality_source)
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
