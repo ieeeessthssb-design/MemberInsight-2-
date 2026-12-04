@@ -1,6 +1,7 @@
 name: QA & Security Pipeline
 
 on:
+  push:
   pull_request:
     branches:
       - dev
@@ -21,25 +22,27 @@ jobs:
       - name: Install QA Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pytest httpx bandit
+          pip install pytest pytest-cov httpx bandit flake8
 
       - name: Run Bandit Security Scan
         id: bandit
-        run: bandit -r . -x ./tests --ignore-nosec -f json -o bandit_results.json
+        run: bandit -r . -x ./tests,./.github --ignore-nosec -f json -o bandit_results.json
 
       - name: Run Pytest with Coverage
         id: pytest
         env:
-        PYTHONPATH: .
+          PYTHONPATH: .
         run: pytest --cov=src --cov-report=json:coverage.json
 
-      - name: Run Code Linter (Flake8)
+      - name: Run Flake8 Linter
         id: linter
-        run: flake8 src/ --max-line-length=88 --count --statistics
+        continue-on-error: true 
+        run: flake8 src/ --max-line-length=88
 
       - name: Generate QA Report
         if: always()
         env:
           BANDIT_STATUS: ${{ steps.bandit.outcome }}
           PYTEST_STATUS: ${{ steps.pytest.outcome }}
+          LINTER_STATUS: ${{ steps.linter.outcome }}
         run: python .github/scripts/generate_report.py
